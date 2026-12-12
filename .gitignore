@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.rayext
+.DS_Store
+raycast-env.d.ts
+.raycast-build-*/
+.env*
+*.log
+apps-v*.json
+sync.lock
+release/zh-app-finder/
+work/
+*.bundle
