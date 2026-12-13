@@ -906,7 +906,7 @@ async function main() {
   }
   if (mode === "setup") {
     const bundle = (0, import_node_fs6.readFileSync)((0, import_node_path8.join)(__dirname, "../assets/zh-app-finder.zip"));
-    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "32773d4aa448472203344f794f09b30ccf6bf51d9e863e8bd5ed5256a4cdf3e4")
+    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "386b1b7b45ef6d846d3005bf6c14a279a7c672e26ffa80d7ca91a6cb1e4bf638")
       throw Error("archive");
     const skill = process.argv[3] ? installSkill(home, (0, import_node_path8.join)(__dirname, ".."), process.argv[3]) : "in-place";
     if (!raycastAvailable(home)) {
@@ -914,8 +914,8 @@ async function main() {
       process.exitCode = 2;
       return;
     }
-    const status = installExtension(root, bundle, "32773d4aa448472203344f794f09b30ccf6bf51d9e863e8bd5ed5256a4cdf3e4");
-    installExtension(root, bundle, "32773d4aa448472203344f794f09b30ccf6bf51d9e863e8bd5ed5256a4cdf3e4", "zhup-source");
+    const status = installExtension(root, bundle, "386b1b7b45ef6d846d3005bf6c14a279a7c672e26ffa80d7ca91a6cb1e4bf638");
+    installExtension(root, bundle, "386b1b7b45ef6d846d3005bf6c14a279a7c672e26ffa80d7ca91a6cb1e4bf638", "zhup-source");
     const counts = await runAgent({ dir, mode: "sync" });
     const rows = load(dir).rows;
     if (!rows.length || !counts || !("indexed" in counts) || counts.indexed !== rows.length)
