@@ -33,7 +33,6 @@ test("默认选用 Raycast AI，每十分钟执行一次，支持更改频率与
   for (const minutes of ["0", "-1", "1.5", "1441", "abc", ""]) {
     assert.throws(() =>
       formOptions(opts, {
-        recognition: "raycast",
         automatic: true,
         autoAI: false,
         minutes,
@@ -42,8 +41,12 @@ test("默认选用 Raycast AI，每十分钟执行一次，支持更改频率与
   }
 });
 test("非自定义服务丢弃地址和密钥，更换主机时禁止复用密钥或自动授权", () => {
-  const edit = {
+  const base = {
     recognition: "custom" as const,
+    automatic: true,
+    minutes: 15,
+  };
+  const edit = {
     endpoint: "https://example.com/v1/chat/completions",
     model: "example",
     apiKey: "mock-test",
@@ -51,7 +54,8 @@ test("非自定义服务丢弃地址和密钥，更换主机时禁止复用密�
     minutes: "15",
     autoAI: true,
   };
-  const custom = formOptions(defaults, edit, 10);
+  const custom = formOptions(base, edit, 10);
+  assert.equal(custom.recognition, "custom");
   assert.equal(custom.autoSince, 10);
   assert.equal(
     formOptions(custom, { ...edit, apiKey: "" }, 20).apiKey,
@@ -65,25 +69,25 @@ test("非自定义服务丢弃地址和密钥，更换主机时禁止复用密�
     }),
   );
   assert.throws(() =>
-    formOptions(defaults, {
-      ...edit,
-      endpoint: "https://example.com/?secret=x",
-    }),
+    formOptions(base, { ...edit, endpoint: "https://example.com/?secret=x" }),
   );
   assert.equal(
     formOptions(custom, { ...edit, clearKey: true }, 30).apiKey,
     undefined,
   );
   for (const recognition of ["raycast", "offline", "ollama"] as const) {
-    const value = formOptions(custom, { ...edit, recognition, autoAI: false });
-    assert.equal(value.apiKey, undefined);
-    assert.equal(value.endpoint, undefined);
-    assert.equal(value.autoSince, undefined);
+    const switched = nativeOptions({ recognition }, custom, 40);
+    assert.equal(switched.apiKey, undefined);
+    assert.equal(switched.endpoint, undefined);
     assert.equal(
       readOptions(JSON.stringify({ ...custom, recognition })).apiKey,
       undefined,
     );
   }
+  assert.equal(
+    nativeOptions({ recognition: "offline" }, custom, 40).autoSince,
+    undefined,
+  );
   assert.equal(
     formOptions(custom, { ...edit, automatic: false }).autoSince,
     undefined,
@@ -188,12 +192,19 @@ test("原生设置默认开启双开关，切换和重启更新后不发送存�
     model: "demo",
     endpoint: "https://example.org",
   };
-  // 服务与密钥归表单管理，原生开关只调整调度，授权起点保持不变。
+  // 未选择原生服务时沿用已保存的服务与密钥。
   assert.deepEqual(nativeOptions({}, custom, 300), custom);
-  // 调度开关不再改变识别服务或已保存的密钥。
-  assert.deepEqual(nativeOptions({ updateMinutes: "24" }, custom), {
-    ...custom,
-    minutes: 24,
+  // 相同服务下调度开关不影响密钥，并沿用已有授权起点。
+  assert.deepEqual(nativeOptions({ recognition: "custom" }, custom), custom);
+  assert.deepEqual(
+    nativeOptions({ recognition: "custom", updateMinutes: "24" }, custom),
+    { ...custom, minutes: 24 },
+  );
+  // 切换到离线会丢弃自定义服务的密钥且不设授权起点。
+  assert.deepEqual(nativeOptions({ recognition: "offline" }, custom, 200), {
+    recognition: "offline",
+    automatic: true,
+    minutes: 10,
   });
 });
 

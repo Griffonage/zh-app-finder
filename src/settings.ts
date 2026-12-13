@@ -55,7 +55,6 @@ export function readOptions(raw?: string): Options {
 export function formOptions(
   old: Options,
   data: {
-    recognition: Provider;
     automatic: boolean;
     minutes: string;
     autoAI: boolean;
@@ -74,13 +73,13 @@ export function formOptions(
     minutes > 1440
   )
     throw Error("更新时间需为 1 至 1440 的整数分钟");
-  if (!Object.hasOwn(names, data.recognition)) throw Error("请选择识别服务");
+  if (!Object.hasOwn(names, old.recognition)) throw Error("请选择识别服务");
   const out: Options = {
-    recognition: data.recognition,
+    recognition: old.recognition,
     automatic: data.automatic,
     minutes,
   };
-  if (data.recognition === "custom") {
+  if (old.recognition === "custom") {
     out.endpoint = data.endpoint?.trim() || "";
     out.model = data.model?.trim() || "";
     if (!out.endpoint || !out.model) throw Error("请填写接口地址和模型名称");
@@ -94,7 +93,7 @@ export function formOptions(
     if (/[?#]/.test(out.endpoint) || /sk-[a-z0-9_-]{16,}/i.test(out.endpoint))
       throw Error("接口地址不能包含参数、片段或密钥");
     if (out.apiKey && /[\r\n]/.test(out.apiKey)) throw Error("密钥格式错误");
-  } else if (data.recognition === "ollama")
+  } else if (old.recognition === "ollama")
     out.model = data.model?.trim() || "qwen2.5:7b";
   makeEngine(out);
   if (out.automatic && out.recognition !== "offline" && data.autoAI) {
@@ -144,31 +143,41 @@ export function candidates(
 }
 
 export type NativeSettings = {
+  recognition?: Provider;
   automaticUpdates?: boolean;
   updateMinutes?: string;
   recognizeNew?: boolean;
 };
 
-// The form owns the service and secrets. Raycast's native switches control
-// scheduling only. Older installs already persisted the effective service.
+// Raycast's native dropdown owns the service; the form edits its secrets.
+// Unselected installs keep their already persisted service for continuity.
 export function nativeOptions(
   native: NativeSettings,
   old: Options,
   now = Date.now(),
 ): Options {
+  const recognition = native.recognition || old.recognition;
+  if (!Object.hasOwn(names, recognition))
+    throw Error("请在 Raycast 设置中选择识别服务");
+  const same = recognition === old.recognition;
   const raw = native.updateMinutes?.trim() ?? "";
   const minutes =
     /^\d+$/.test(raw) && Number(raw) >= 1 && Number(raw) <= 1440
       ? Number(raw)
       : defaults.minutes;
   const automatic = native.automaticUpdates ?? defaults.automatic;
-  const out = { ...old, automatic, minutes };
+  const out: Options = { recognition, automatic, minutes };
+  if (same && recognition === "custom") {
+    out.endpoint = old.endpoint;
+    out.apiKey = old.apiKey;
+  }
+  if (same && (recognition === "custom" || recognition === "ollama"))
+    out.model = old.model;
   if (
     automatic &&
-    old.recognition !== "offline" &&
+    recognition !== "offline" &&
     (native.recognizeNew ?? true)
   )
-    out.autoSince = old.autoSince || now;
-  else delete out.autoSince;
+    out.autoSince = (same && old.autoSince) || now;
   return out;
 }

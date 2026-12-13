@@ -11,7 +11,7 @@ import {
   openExtensionPreferences,
 } from "@raycast/api";
 import { useEffect, useState } from "react";
-import { Options, defaults, formOptions, names, Provider } from "./settings";
+import { Options, defaults, formOptions, names } from "./settings";
 import {
   preferences,
   savePreferences,
@@ -48,28 +48,17 @@ function Editor({
   onSaved?: () => Promise<void>;
 }) {
   const { pop } = useNavigation();
-  const { automatic } = initial;
-  const [provider, select] = useState<Provider>(initial.recognition);
+  const { recognition: provider, automatic } = initial;
   const [endpoint, setEndpoint] = useState(initial.endpoint || "");
   const [model, setModel] = useState(initial.model || "");
   const [apiKey, setKey] = useState("");
   const [clearKey, setClear] = useState(false);
   const [saving, setSaving] = useState(false);
-  function switchProvider(value: string) {
-    const next = value as Provider;
-    if (next === provider) return;
-    select(next);
-    setEndpoint(next === initial.recognition ? initial.endpoint || "" : "");
-    setModel(next === initial.recognition ? initial.model || "" : "");
-    setClear(false);
-    setKey("");
-  }
   async function save() {
     if (saving) return;
     let next: Options;
     try {
       next = formOptions(initial, {
-        recognition: provider,
         automatic,
         minutes: String(initial.minutes),
         endpoint,
@@ -136,23 +125,17 @@ function Editor({
         <ActionPanel>
           <Action.SubmitForm title="保存设置" onSubmit={save} />
           <Action
-            title="打开自动更新与后台识别设置"
+            title="打开识别服务与更新设置"
             shortcut={{ modifiers: ["cmd"], key: "u" }}
             onAction={openExtensionPreferences}
           />
         </ActionPanel>
       }
     >
-      <Form.Dropdown
-        id="service"
+      <Form.Description
         title="识别服务"
-        value={provider}
-        onChange={switchProvider}
-      >
-        {(Object.keys(names) as Provider[]).map((value) => (
-          <Form.Dropdown.Item key={value} value={value} title={names[value]} />
-        ))}
-      </Form.Dropdown>
+        text={names[provider] + " · 按 ⌘ U 在 Raycast 设置中切换"}
+      />
       {provider === "raycast" && (
         <Form.Description
           title="Raycast AI"

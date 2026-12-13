@@ -94,26 +94,17 @@ const run = () => m.exports.default({});
     await run();
     assert.equal(asks, 1);
     assert.match(messages.at(-1), /无需识别/);
-    stored["zhapp-settings-v2"] = JSON.stringify({
-      recognition: "offline",
-      automatic: true,
-      minutes: 10,
-    });
+    prefs = { recognition: "offline" };
     apps.push({ name: "Before", path: "/Applications/Before.app" });
     await run();
     assert.equal(asks, 1);
     provider.environment.launchType = "back";
-    stored["zhapp-settings-v2"] = JSON.stringify({
-      recognition: "raycast",
-      automatic: true,
-      minutes: 10,
-    });
-    prefs = { automaticUpdates: false };
+    prefs = { recognition: "raycast", automaticUpdates: false };
     stored["zhapp-last-scan-v2"] = 0;
     const paused = scans;
     await run();
     assert.equal(scans, paused);
-    prefs = { updateMinutes: "10" };
+    prefs = { recognition: "raycast", updateMinutes: "10" };
     stored["zhapp-last-scan-v2"] = Date.now();
     await run();
     assert.ok(JSON.parse(stored["zhapp-settings-v2"]).autoSince);

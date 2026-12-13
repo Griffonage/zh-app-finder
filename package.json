@@ -49,7 +49,7 @@
     {
       "name": "configure",
       "title": "Zhset",
-      "description": "选择识别服务，直接填写自定义接口、密钥和模型。按 ⌘ U 打开更新设置。",
+      "description": "填写当前识别服务的接口、密钥和模型。按 ⌘ U 打开识别服务与更新设置。",
       "mode": "view",
       "keywords": [
         "zhset",
@@ -63,7 +63,7 @@
     {
       "name": "model-settings",
       "title": "Zhmodel 模型参数",
-      "description": "与 Zhset 共用识别服务表单。选自定义 AI 即可填写接口地址、密钥和模型。",
+      "description": "与 Zhset 共用表单。识别服务为自定义 AI 时可填写接口地址、密钥和模型。",
       "mode": "view",
       "keywords": [
         "zhmodel",
@@ -104,11 +104,36 @@
   },
   "preferences": [
     {
+      "name": "recognition",
+      "type": "dropdown",
+      "title": "识别服务",
+      "description": "选择用于识别未分类应用的 AI 服务。选自定义 AI 或 Ollama 后，运行 zhset 填写接口和密钥。",
+      "required": false,
+      "data": [
+        {
+          "title": "Raycast AI",
+          "value": "raycast"
+        },
+        {
+          "title": "本地词库（离线）",
+          "value": "offline"
+        },
+        {
+          "title": "本机 Ollama",
+          "value": "ollama"
+        },
+        {
+          "title": "自定义 AI",
+          "value": "custom"
+        }
+      ]
+    },
+    {
       "name": "automaticUpdates",
       "type": "checkbox",
       "title": "自动更新",
       "label": "定期更新应用索引",
-      "description": "识别服务与 API Key 请在 Raycast 运行 zhset 设置。定时检查需要启用「更新应用索引」的 Background Refresh。",
+      "description": "识别服务请在上面的下拉框选择，接口与密钥在 zhset 填写。定时检查需要启用「更新应用索引」的 Background Refresh。",
       "required": false,
       "default": true
     },
