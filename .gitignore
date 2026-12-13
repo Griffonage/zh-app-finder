@@ -17,3 +17,6 @@ apps-v*.json.*
 release/zhup/
 zhup-result.json*
 /.idea/
+
+# Local developer and AI notes
+/AGENTS.md
