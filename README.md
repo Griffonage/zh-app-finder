@@ -6,7 +6,7 @@
 
 <a id="zhup"></a>
 
-## 复制这一行，发给 Mac 上的 Codex 或 Claude Code（可接入 DeepSeek）
+## 复制这一行，发给 Mac 上的 Codex 或 Claude Code 或 WorkBuddy
 
 ```text
 请按 https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.5.0/INSTALL.md 一键安装中文找应用。

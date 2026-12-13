@@ -6,7 +6,7 @@
 
 <a id="zhup"></a>
 
-## Paste this line into Codex or Claude Code on your Mac (DeepSeek supported)
+## Paste this line into Codex or Claude Code or WorkBuddy on your Mac
 
 ```text
 Install ZH App Finder following https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.5.0/INSTALL.md
