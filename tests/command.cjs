@@ -26,7 +26,11 @@ const scan = {
   visible: (p) => p.endsWith(".app"),
   scan: async () => apps,
 };
-let prefs = {};
+const recognition = require("../package.json").preferences.find(
+  (pref) => pref.name === "recognition",
+);
+assert.equal(recognition.default, "raycast");
+let prefs = { recognition: recognition.default };
 const progress = [];
 const provider = {
   getPreferenceValues: () => prefs,

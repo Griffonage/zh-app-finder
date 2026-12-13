@@ -107,6 +107,7 @@
       "name": "recognition",
       "type": "dropdown",
       "title": "识别服务",
+      "default": "raycast",
       "description": "选择用于识别未分类应用的 AI 服务。选自定义 AI 或 Ollama 后，运行 zhset 填写接口和密钥。",
       "required": false,
       "data": [
