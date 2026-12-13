@@ -2,6 +2,12 @@
 
 [简体中文首页](README.md) · [English guide](README.en.md)
 
+## 自定义映射 · Custom mappings
+
+插件将用户手动保存的关键词、应用名、路径和可用的应用标识独立存放在本机扩展数据目录的 `user-mappings.json`。映射不参与 AI 请求，也不会改变应用原有的识别权限。仅在用户手动保存或确认删除时写入。清除索引不会删除映射。
+
+The extension stores keywords, app names, paths and available bundle IDs in a separate local file. Only manual saves and confirmed deletions change mappings. Index resets preserve them. Mapping data is excluded from AI requests. Existing app recognition permissions still apply.
+
 ## 一键安装与本机扫描
 
 复制一键安装指令表示同意在这台 Mac 补齐缺少的依赖、安装技能和插件并离线建立索引。助手先从 GitHub 或 Gitee 下载发行包，下载服务可获取常规网络请求信息。校验通过后，安装程序从包内读取插件，在本机完成安装并请求 Raycast 注册命令。安装程序不会上传应用名单。若仅复制技能文件且不运行 setup，则不扫描。

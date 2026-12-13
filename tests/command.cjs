@@ -154,9 +154,16 @@ const run = () => m.exports.default({});
     assert.equal(asks, before);
     assert.equal(prompts.length, 3);
     assert.match(prompts.at(-1).title, /54/);
-    assert.match(prompts.at(-1).message, /ManualTool0/);
-    assert.match(prompts.at(-1).message, /等 54 款/);
-    assert.doesNotMatch(prompts.at(-1).message, /ManualTool52/);
+    // Discovery may span multiple milliseconds. Preview the newest three.
+    const sample = rows()
+      .filter((row) => row.name.startsWith("ManualTool"))
+      .sort((a, b) => b.discoveredAt - a.discoveredAt)
+      .slice(0, 3)
+      .map((row) => row.name);
+    assert.equal(
+      prompts.at(-1).message.split("\n")[1],
+      sample.join("、") + " 等 54 款",
+    );
     approved = true;
     const request = "00000000-1111-2222-3333-444444444444";
     await m.exports.default({ launchContext: { request } });

@@ -21,6 +21,8 @@ import {
 } from "./runtime";
 import { preferences } from "./preferences";
 import { candidates, defaults } from "./settings";
+import { MappingEditor, MappingList } from "./mapping-editor";
+import { lookup, Mapping, readMappings, matchesTarget } from "./mappings";
 import ModelSettings from "./model-settings";
 import { indexRow, search, Row, recent } from "./search";
 import { canShare, isPrivate, publicName, setPrivate } from "./privacy";
@@ -264,12 +266,20 @@ export default function FindApps() {
       setFilter("");
   }, [groups, filter]);
   const dir = environment.supportPath;
-  const reviewing = query.trim() === "待识别";
+  const [entries, setEntries] = useState<Mapping[] | undefined>(() => {
+    try {
+      return readMappings(dir);
+    } catch {
+      return undefined;
+    }
+  });
+  const mapping = entries && lookup(entries, query);
+  const reviewing = !mapping && query.trim() === "待识别";
   const results = useMemo(() => {
-    if (!reviewing) return search(items, query, filter);
+    if (!reviewing) return search(items, query, filter, mapping);
     const eligible = candidates(dir, rows);
     return items.filter(({ row }) => eligible.has(row.path));
-  }, [items, query, filter, reviewing, dir, rows, privacyVersion]);
+  }, [items, query, filter, mapping, reviewing, dir, rows, privacyVersion]);
   const blockedApps = useMemo(
     () => new Set(rows.filter((r) => isPrivate(dir, r)).map((r) => r.path)),
     [dir, rows, privacyVersion],
@@ -291,8 +301,18 @@ export default function FindApps() {
     );
     if (ok) await run(true, single?.path, approved);
   };
+  const manage = entries && (
+    <Action.Push
+      title="管理自定义映射"
+      icon={Icon.Tag}
+      target={
+        <MappingList entries={entries} onChange={setEntries} apps={rows} />
+      }
+    />
+  );
   const common = (
     <ActionPanel.Section>
+      {manage}
       {filter && (
         <Action
           title="显示全部分类"
@@ -331,7 +351,8 @@ export default function FindApps() {
           if (
             await confirmAlert({
               title: "清除本地索引和 AI 资料？",
-              message: "保留禁止识别列表。下次扫描将在本机重建索引。",
+              message:
+                "保留自定义映射和禁止识别列表。下次扫描将在本机重建索引。",
               primaryAction: {
                 title: "清除",
                 style: Alert.ActionStyle.Destructive,
@@ -370,14 +391,36 @@ export default function FindApps() {
       isLoading={busy}
       filtering={false}
       onSearchTextChange={setQuery}
-      searchBarPlaceholder="搜功能或拼音，如 抓包、zhuabao · 新装软件按 ⌘ R"
+      searchBarPlaceholder="搜功能、拼音或自定义关键词 · ⌘ ⇧ K 添加映射"
       searchBarAccessory={
         reviewing ? undefined : (
           <Filters groups={groups} value={filter} onChange={setFilter} />
         )
       }
     >
-      {query.trim().toLowerCase() === "zhset" ? (
+      {!entries ? (
+        <List.EmptyView
+          icon={Icon.ExclamationMark}
+          title="自定义映射读取失败"
+          description="已暂停搜索以免打开错误的应用。请检查 user-mappings.json 后重新打开 zhapp。"
+          actions={
+            <ActionPanel>
+              <Action.ShowInFinder title="查看数据目录" path={dir} />
+            </ActionPanel>
+          }
+        />
+      ) : mapping && !results.length ? (
+        <List.EmptyView
+          icon={Icon.Tag}
+          title={"映射目标暂不可用 · " + mapping.name}
+          description={
+            "已保留「" +
+            mapping.keyword +
+            "」。选中其他应用后添加同一关键词即可重新指定。"
+          }
+          actions={<ActionPanel>{common}</ActionPanel>}
+        />
+      ) : !mapping && query.trim().toLowerCase() === "zhset" ? (
         <List.Item
           title="识别与更新设置"
           subtitle="切换服务、自动更新和后台识别"
@@ -392,6 +435,7 @@ export default function FindApps() {
                 title="自动更新与后台识别设置"
                 onAction={openExtensionPreferences}
               />
+              {manage}
             </ActionPanel>
           }
         />
@@ -436,6 +480,14 @@ export default function FindApps() {
                 subtitle={{ value: info.desc, tooltip: info.desc }}
                 icon={{ fileIcon: path }}
                 accessories={[
+                  ...(mapping && matchesTarget(mapping, row)
+                    ? [
+                        {
+                          tag: { value: "自定义置顶", color: Color.Green },
+                          tooltip: mapping.keyword,
+                        },
+                      ]
+                    : []),
                   {
                     tag: { value: group.split("/")[1], color: Color.Blue },
                     tooltip:
@@ -452,6 +504,19 @@ export default function FindApps() {
                       icon={Icon.Sidebar}
                       target={<Details row={row} />}
                       shortcut={{ modifiers: ["cmd"], key: "i" }}
+                    />
+                    <Action.Push
+                      title="添加自定义映射"
+                      icon={Icon.Tag}
+                      shortcut={{ modifiers: ["cmd", "shift"], key: "k" }}
+                      target={
+                        <MappingEditor
+                          entries={entries}
+                          onChange={setEntries}
+                          app={row}
+                          query={query.trim()}
+                        />
+                      }
                     />
                     <Action.ShowInFinder
                       title="在访达中显示"

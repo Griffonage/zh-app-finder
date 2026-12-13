@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import {
   mkdtempSync,
   mkdirSync,
+  readFileSync,
   writeFileSync,
   symlinkSync,
   rmSync,
@@ -13,7 +14,8 @@ import {
 } from "node:fs";
 import { createServer } from "node:http";
 import { scan, App } from "../src/scan";
-import { merge, load, synchronize } from "../src/storage";
+import { lookup, readMappings, saveMappings } from "../src/mappings";
+import { clearIndex, merge, load, synchronize } from "../src/storage";
 import { makeEngine, parseReply, promptFor } from "../src/model";
 import { search, indexRow } from "../src/search";
 const app = (name: string): App => ({
@@ -365,4 +367,86 @@ test("隐私标记拦截 AI、清缓存保留标记、损坏配置时拒绝共�
   assert.ok(canShare(dir, apps[0]));
   writeFileSync(join(dir, "private-apps.json"), "invalid");
   assert.equal(canShare(dir, apps[0]), false);
+});
+
+test("自定义词优先于应用名、特殊指令和分类，不重复、不模糊误匹配", () => {
+  const target = app("WeChat");
+  const items = merge([], testApps).map(indexRow);
+  const mappings = ["Keka", "新装", "待识别", "zhset", "C++ 入门", "微信"].map(
+    (keyword) => ({ ...target, keyword }),
+  );
+  for (const q of [" kEKa ", "新装", "待识别", "zhset", "C++ 入门", "微信"]) {
+    const mapping = lookup(mappings, q);
+    assert.ok(mapping);
+    for (const filter of ["", "其他分类"]) {
+      const results = search(items, q, filter, mapping);
+      assert.equal(results[0].row.path, target.path);
+      assert.equal(results.filter((i) => i.row.path === target.path).length, 1);
+    }
+  }
+  assert.equal(lookup(mappings, "C 入门"), undefined);
+  assert.equal(lookup(mappings, "Kek"), undefined);
+  assert.equal(search(items, "Keka")[0].row.name, "Keka");
+});
+
+test("清除、AI 更新、应用移动或被替换都不改写映射或改绑同名应用", async (t) => {
+  const dir = tmp(t);
+  const target = app("SyntheticDemo");
+  const mapping = { ...target, keyword: "私人关键词" };
+  saveMappings(dir, [], [mapping]);
+  const bytes = () => readFileSync(join(dir, "user-mappings.json"));
+  const before = bytes();
+  let prompt = "";
+  const updated = await synchronize({
+    dir,
+    discover: async () => [target],
+    target: target.path,
+    approved: approve([target]),
+    engine: {
+      name: "Test",
+      ask: async (text) => {
+        prompt = text;
+        return result();
+      },
+    },
+  });
+  assert.equal(updated.generated, 1);
+  assert.ok(prompt && !prompt.includes(mapping.keyword));
+  for (const replacement of [
+    { ...target, path: "/Other/SyntheticDemo.app" },
+    { ...target, bundleId: "other.id" },
+    app("私人关键词"),
+  ]) {
+    const { rows } = await synchronize({
+      dir,
+      discover: async () => [replacement],
+    });
+    assert.deepEqual(
+      search(rows.map(indexRow), mapping.keyword, "", mapping),
+      [],
+    );
+    assert.deepEqual(bytes(), before);
+  }
+  clearIndex(dir);
+  assert.deepEqual(bytes(), before);
+  assert.deepEqual(readMappings(dir), [mapping]);
+});
+
+test("手动保存、修改、删除映射，拒绝重名、过期编辑和损坏文件覆盖", (t) => {
+  const dir = tmp(t);
+  const a = { ...app("A"), keyword: "Work" };
+  const b = { ...app("B"), keyword: " work " };
+  assert.throws(() => saveMappings(dir, [], [a, b]));
+  assert.throws(() => saveMappings(dir, [], [{ ...a, keyword: " " }]));
+  saveMappings(dir, [], [a]);
+  assert.throws(() => saveMappings(dir, [], [b]));
+  assert.deepEqual(readMappings(dir), [a]);
+  saveMappings(dir, [a], [b]);
+  assert.deepEqual(readMappings(dir), [b]);
+  saveMappings(dir, [b], []);
+  assert.deepEqual(readMappings(dir), []);
+  const path = join(dir, "user-mappings.json");
+  writeFileSync(path, "invalid");
+  assert.throws(() => saveMappings(dir, [], [a]));
+  assert.equal(readFileSync(path, "utf8"), "invalid");
 });

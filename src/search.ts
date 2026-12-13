@@ -1,3 +1,4 @@
+import { Mapping, matchesTarget } from "./mappings";
 import { pinyin } from "pinyin-pro";
 import { App, stem } from "./scan";
 import { Info, categories, defaultInfo } from "./catalog";
@@ -77,12 +78,22 @@ export function recent(row: Row, now = Date.now()) {
     now - row.discoveredAt < 7 * 86400000
   );
 }
-export function search(items: Indexed[], input: string, filter = "") {
+export function search(
+  items: Indexed[],
+  input: string,
+  filter = "",
+  mapping?: Mapping,
+) {
   const tokens = input.split(/\s+/).map(norm).filter(Boolean);
   const recentOnly = ["新装", "新安装", "最近新增"].includes(tokens[0]);
   if (recentOnly) tokens.shift();
   const results = [];
+  const pinned =
+    mapping && items.find(({ row }) => matchesTarget(mapping, row));
+  if (mapping && !pinned) return [];
+  if (pinned) results.push({ ...pinned, score: Infinity });
   for (const item of items) {
+    if (item === pinned) continue;
     if (filter && item.group !== filter && !item.group.startsWith(filter + "/"))
       continue;
     if (recentOnly && !recent(item.row)) continue;

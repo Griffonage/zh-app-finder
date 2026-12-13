@@ -24,6 +24,12 @@ To change the shortcut, open **Raycast Settings → General → Raycast Hotkey**
 
 *Only discoverable apps on your Mac appear. The UI and descriptions are in Chinese. The offline catalog uses built-in aliases, localized names and system categories. Some apps may initially match only their original names.*
 
+## Pin an app to a keyword
+
+In `zhapp`, select an app and press **⌘ ⇧ K** to save a keyword. Exact matches ignore case and surrounding whitespace. They outrank filters, app names, AI results and built-in queries. You can add multiple keywords per app.
+
+Use **⌘ K → 管理自定义映射** to rename or delete a keyword. To reassign it, add it to another app and confirm. Mappings stay on this Mac and survive index clearing, AI updates and app removal. If the app moves, reassign the keyword manually.
+
 ## After installing, moving or removing apps
 
 **Say `zhup` to your assistant.** Natural variations work too.
