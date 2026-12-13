@@ -42,6 +42,12 @@ export function makeEngine(
     )
   )
     throw Error("远程接口须使用 HTTPS，本机可使用 HTTP");
+  if (
+    !local &&
+    (/[?#]/.test(endpoint?.trim() || "") ||
+      /sk-[a-z0-9_-]{16,}/i.test(endpoint?.trim() || ""))
+  )
+    throw Error("接口地址不能包含参数、片段或密钥");
   return {
     name: local ? "Ollama" : "自定义 AI",
     destination: local ? "本机 Ollama（请确认模型在本机运行）" : url.origin,

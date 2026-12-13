@@ -129,6 +129,29 @@
       ]
     },
     {
+      "name": "endpoint",
+      "type": "textfield",
+      "title": "接口地址（自定义 AI）",
+      "description": "完整的 Chat Completions 地址，仅 HTTPS；本机地址可用 HTTP。选 Raycast AI 或本地词库时忽略。",
+      "required": false,
+      "placeholder": "https://api.deepseek.com/chat/completions"
+    },
+    {
+      "name": "apiKey",
+      "type": "password",
+      "title": "API Key（自定义 AI）",
+      "description": "仅识别服务为自定义 AI 时使用。留空则沿用 zhset 中已保存的密钥。",
+      "required": false
+    },
+    {
+      "name": "model",
+      "type": "textfield",
+      "title": "模型名称（自定义 AI / Ollama）",
+      "description": "自定义 AI 或本机 Ollama 使用。留空时 Ollama 默认 qwen2.5:7b。",
+      "required": false,
+      "placeholder": "deepseek-flash"
+    },
+    {
       "name": "automaticUpdates",
       "type": "checkbox",
       "title": "自动更新",

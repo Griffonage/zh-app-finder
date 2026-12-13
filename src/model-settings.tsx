@@ -134,7 +134,7 @@ function Editor({
     >
       <Form.Description
         title="识别服务"
-        text={names[provider] + " · 按 ⌘ U 在 Raycast 设置中切换"}
+        text={names[provider] + " · 参数可在下方填写，或按 ⌘ U 在 Raycast 设置中填写"}
       />
       {provider === "raycast" && (
         <Form.Description

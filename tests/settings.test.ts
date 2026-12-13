@@ -206,6 +206,25 @@ test("原生设置默认开启双开关，切换和重启更新后不发送存�
     automatic: true,
     minutes: 10,
   });
+  // Raycast 原生字段填了参数时优先于本地保存的值。
+  assert.deepEqual(
+    nativeOptions(
+      {
+        recognition: "custom",
+        endpoint: "https://native.example.com/chat/completions",
+        apiKey: "native-key",
+        model: "native-model",
+      },
+      custom,
+      300,
+    ),
+    {
+      ...custom,
+      endpoint: "https://native.example.com/chat/completions",
+      apiKey: "native-key",
+      model: "native-model",
+    },
+  );
 });
 
 test("大批量回执允许写入数超过八，但不超过索引总数", () => {

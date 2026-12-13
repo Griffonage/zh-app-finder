@@ -204,6 +204,13 @@ test("自定义模型仅接受本机 HTTP 或 HTTPS，离线模式不会调用�
       model: "demo",
     }),
   );
+  assert.throws(() =>
+    makeEngine({
+      recognition: "custom",
+      endpoint: "https://example.com/chat/completions?secret=x",
+      model: "demo",
+    }),
+  );
   assert.equal(makeEngine({ recognition: "offline" }), undefined);
   assert.equal(makeEngine({ recognition: "raycast" }), undefined);
   assert.equal(makeEngine({ recognition: "ollama" })?.name, "Ollama");

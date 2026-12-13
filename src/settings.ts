@@ -144,13 +144,16 @@ export function candidates(
 
 export type NativeSettings = {
   recognition?: Provider;
+  endpoint?: string;
+  apiKey?: string;
+  model?: string;
   automaticUpdates?: boolean;
   updateMinutes?: string;
   recognizeNew?: boolean;
 };
 
-// Raycast's native dropdown owns the service; the form edits its secrets.
-// Unselected installs keep their already persisted service for continuity.
+// Raycast's native preferences own the service and optional secrets. The form
+// remains an editor for the same values; non-empty native fields take priority.
 export function nativeOptions(
   native: NativeSettings,
   old: Options,
@@ -167,12 +170,12 @@ export function nativeOptions(
       : defaults.minutes;
   const automatic = native.automaticUpdates ?? defaults.automatic;
   const out: Options = { recognition, automatic, minutes };
-  if (same && recognition === "custom") {
-    out.endpoint = old.endpoint;
-    out.apiKey = old.apiKey;
+  if (recognition === "custom") {
+    out.endpoint = native.endpoint?.trim() || (same ? old.endpoint : undefined);
+    out.apiKey = native.apiKey?.trim() || (same ? old.apiKey : undefined);
   }
-  if (same && (recognition === "custom" || recognition === "ollama"))
-    out.model = old.model;
+  if (recognition === "custom" || recognition === "ollama")
+    out.model = native.model?.trim() || (same ? old.model : undefined);
   if (
     automatic &&
     recognition !== "offline" &&
