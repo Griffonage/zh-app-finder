@@ -22,7 +22,7 @@ export function receipt(raw: string, request: string) {
     data.indexed < 0 ||
     !Number.isSafeInteger(data.generated) ||
     data.generated < 0 ||
-    data.generated > 8
+    data.generated > data.indexed
   )
     return;
   const { state, provider, indexed, generated } = data;
@@ -42,14 +42,25 @@ export function requestRefresh(
 export async function raycastRefresh(dir: string) {
   const request = randomUUID();
   requestRefresh({ request });
-  const deadline = Date.now() + 120000;
+  let deadline = Date.now() + 120000;
+  let previous = "";
   while (Date.now() < deadline) {
     await delay(500);
     try {
-      const result = receipt(
-        readFileSync(join(dir, "zhup-result.json"), "utf8"),
-        request,
-      );
+      const raw = readFileSync(join(dir, "zhup-result.json"), "utf8");
+      if (previous === raw) continue;
+      previous = raw;
+      const progress = JSON.parse(raw);
+      if (
+        progress.request === request &&
+        progress.state === "working" &&
+        Number.isSafeInteger(progress.pending) &&
+        progress.pending > 0
+      ) {
+        deadline = Date.now() + 120000;
+        continue;
+      }
+      const result = receipt(raw, request);
       if (result) return result;
     } catch {
       /* Raycast hasn't written the receipt yet. */

@@ -33,7 +33,7 @@ The package command checks types, runs tests, builds the extension and creates b
 - `src/search.ts`、`src/find-apps.tsx` 和 `src/sync-apps.ts` 搜索排序、列表与刷新 · Search, list UI and refresh.
 - `src/privacy.ts` 两种识别方式共用的敏感词与禁用标记 · Shared sensitive-name filters and exclusions.
 - `src/agent.ts`、`scripts/agent-entry.ts` 和 `integrations/codex/zhup` 可选技能与本地助手程序 · Optional skill and local helper. Rebuild the bundled helper via `npm run package`. Test with synthetic data in a temporary HOME. The refresh bridge reports provider, status and counts. Only explicit assistant AI phrases may expose names to the host assistant. Raycast handles its own model approvals.
-- 发布前打包后更新两个 README 的版本链接和技能包 SHA256。请用独立编写的通用词条，禁止从本机扫描结果生成词库。After packaging, update both README version links and the skill SHA256 before tagging. Write generic catalog entries independently of local app scans.
+- 发布前打包后更新两份 README 的版本链接以及 INSTALL.md 中的版本链接和技能包 SHA256。请用独立编写的通用词条，禁止从本机扫描结果生成词库。After packaging, update the version links in both READMEs and INSTALL.md, then update the skill SHA256 in INSTALL.md before tagging. Write generic catalog entries independently of local app scans.
 
 可在 macOS 快捷指令中用「打开 URL」调用同一个刷新入口。Raycast 可能要求确认。
 

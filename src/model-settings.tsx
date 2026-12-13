@@ -93,7 +93,7 @@ function Editor({
         !(await confirmAlert({
           title: "允许自动识别今后新增的应用？",
           message:
-            "每次最多将 8 个新发现且未分类的应用名发送给 " +
+            "将所有符合条件的新发现且未分类的应用名发送给 " +
             destination +
             "。不发送路径或文件内容。可能消耗模型额度。",
           primaryAction: { title: "允许并保存" },

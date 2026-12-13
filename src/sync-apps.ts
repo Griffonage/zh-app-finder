@@ -28,20 +28,31 @@ export default async function command(props: LaunchProps) {
     if (!manual && !due(opts, await LocalStorage.getItem<number>(lastScan)))
       return;
     const started = Date.now();
-    const result = await updateIndex(opts, manual);
+    const request = props?.launchContext?.request;
+    const respond =
+      manual && typeof request === "string" && /^[0-9a-f-]{36}$/.test(request)
+        ? (payload: object) => {
+            const tmp = join(environment.supportPath, randomUUID() + ".tmp");
+            writeFileSync(tmp, JSON.stringify({ request, ...payload }), {
+              mode: 0o600,
+              flag: "wx",
+            });
+            renameSync(tmp, join(environment.supportPath, "zhup-result.json"));
+          }
+        : undefined;
+    const result = await updateIndex(
+      opts,
+      manual,
+      respond
+        ? (_, pending) => {
+            if (pending > 0) respond({ state: "working", pending });
+          }
+        : undefined,
+    );
     if (result.state !== "busy") await LocalStorage.setItem(lastScan, started);
     if (manual) {
-      const request = props?.launchContext?.request;
-      if (typeof request === "string" && /^[0-9a-f-]{36}$/.test(request)) {
-        const tmp = join(environment.supportPath, randomUUID() + ".tmp");
-        const { state, provider, indexed, generated } = result;
-        writeFileSync(
-          tmp,
-          JSON.stringify({ request, state, provider, indexed, generated }),
-          { mode: 0o600, flag: "wx" },
-        );
-        renameSync(tmp, join(environment.supportPath, "zhup-result.json"));
-      }
+      const { state, provider, indexed, generated } = result;
+      respond?.({ state, provider, indexed, generated });
       await showHUD(result.message);
     }
   } catch {

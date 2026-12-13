@@ -1,4 +1,4 @@
-# ZH App Finder for Mac · 中文找应用
+# ZH App Finder for Mac (macOS 13+) · 中文找应用
 
 [简体中文](README.md) · [Gitee](https://gitee.com/jiangmanman/zh-app-finder) · [Privacy](PRIVACY.md) · [MIT](LICENSE)
 
@@ -6,21 +6,19 @@
 
 <a id="zhup"></a>
 
-## Paste one line into your AI assistant
-
-For **Mac running macOS 13 or later**. Use Codex, Claude Code or DeepSeek connected to a local host with command access. The skill checks for **Raycast and Node.js**, installs missing prerequisites, backs up old versions, installs the extension and builds the first index offline. No API key required. A web chat alone cannot install local apps.
+## Paste this line into Codex or Claude Code on your Mac (DeepSeek supported)
 
 ```text
-On this Mac download https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.4.0/release/zhup.zip and verify SHA256 a61520b5249a6e6fa0578738d1e5b7ad56581bf9d9aa49d09aee58a4127ccd77 before extracting. Follow zhup/SKILL.md Full setup to install missing Raycast and Node.js, the skill and extension, then index offline. Report counts only and share no app names during setup. Explain how to search, refresh and disable background recognition.
+Install ZH App Finder following https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.5.0/INSTALL.md
 ```
-
-Complete any first-run prompts and choose **Run Command** if Raycast asks to activate scheduled updates. **Checks default to every 10 minutes.** New, unclassified app names may automatically go to Raycast AI. Turn off 后台识别 in `zhset` to review each batch. Local search works without AI access.
 
 ## Launch an app in three steps
 
-1. **Double-tap Command (⌘⌘)** to open Raycast if configured. Otherwise use the [default ⌥ Space](https://manual.raycast.com/settings). Set ⌘⌘ in Settings → General → Raycast Hotkey if desired.
-2. **Search for `zhapp`**, select **Zhapp 中文找应用** and press Return.
+1. Press [**⌥ Space (Option + Space)**](https://manual.raycast.com/settings), the default Raycast shortcut.
+2. Search for **`zhapp`**, select **Zhapp 中文找应用** and press Return.
 3. **Enter a Chinese name or function** such as `计算器` (calculator) or `抓包` (traffic capture). Press Return to launch.
+
+To change the shortcut, open **Raycast Settings → General → Raycast Hotkey**, click the shortcut field and press your preferred key combination.
 
 ![Example results for traffic capture with Reqable, Charles and Proxyman](docs/search.png)
 
@@ -38,7 +36,7 @@ Complete any first-run prompts and choose **Run Command** if Raycast asks to act
 | `AI 更新索引` | Use the assistant to classify recent unknowns discovered within seven days after initial setup |
 | `AI 补全未分类` | Include older unknowns from the first scan |
 
-**Without an assistant**, run `zhup` in Raycast or press ⌘ R inside the extension. Both use the same provider as an ordinary assistant refresh. In AI mode, review the destination and eligible names in Raycast before confirming. Cancellation keeps local changes. Opening `zhapp` and typing a query stay offline.
+**Without an assistant**, run `zhup` in Raycast or press ⌘ R inside the extension. Both use the same provider as an ordinary assistant refresh. In AI mode, review the destination and eligible names in Raycast before confirming. One confirmation covers all eligible names. Large updates split into multiple requests automatically. Cancellation keeps local changes. Opening `zhapp` and typing a query stay offline.
 
 ## Recognition and scheduling · zhset
 
@@ -49,19 +47,20 @@ Search Raycast for `zhset` and run **Zhset**, or open **Raycast Settings → Ext
 | 识别服务 | Raycast AI | Choose 本地词库 for offline use, 本机 Ollama for a local model or 自定义 AI for a custom endpoint |
 | 自动更新 | On | Pause the schedule without disabling manual updates |
 | 更新间隔 | 10 minutes | Enter 1–1440 whole minutes. Invalid or empty values fall back to 10 |
-| 后台识别 | On | Up to eight eligible unknown app names first seen after activation. Disable for manual review |
+| 后台识别 | On | All eligible unknown app names first seen after activation. Disable for manual review |
 
 **Model settings** appear in `zhmodel` or ⌘ K → 模型参数 after selecting a provider. Ollama takes a model name. Custom takes an endpoint, model and optional API key. Save with ⌘ ↵. Raycast AI and offline mode hide these inputs. Switching away from Custom clears the key when the new settings are read. Check the service and switches after upgrading.
 
 - For [DeepSeek](https://api-docs.deepseek.com/), try `https://api.deepseek.com/chat/completions` with `deepseek-flash`. Enter credentials only in the password field.
 - If another result ranks higher, set the Zhset and Zhapp command aliases to `zhset` and `zhapp` in extension settings. Choose **Activate Background Refresh** if prompted. Raycast checks the timer every minute. Sleep or power settings can delay scans. [Background refresh](https://developers.raycast.com/information/lifecycle/background-refresh)
 
-Ordinary `zhup` reports only provider, status and counts to the assistant. The two explicit assistant AI phrases share up to eight eligible names, row numbers, a random batch token and the taxonomy with the current assistant. The host may retain tool output. Reopen `zhapp` after updates.
+Ordinary `zhup` reports only provider, status and counts to the assistant. The two explicit assistant AI phrases share all eligible names in the selected scope, row numbers, a random batch token and the taxonomy with the current assistant. The host may retain tool output. Reopen `zhapp` after updates.
 
 <details>
 <summary>Setup and refresh troubleshooting</summary>
 
-- Replace the URL with the [Gitee skill link](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.4.0/release/zhup.zip) if needed. Keep the same checksum and stop on any mismatch.
+- Use a local assistant with command access. Setup installs missing Raycast and Node.js. Complete any first-run prompts and choose **Run Command** to activate scheduled updates.
+- If GitHub is unavailable, substitute the [Gitee setup link](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.5.0/INSTALL.md) in the prompt. The instructions include the archive checksum.
 - If the skill is missing, start a new conversation or restart the host. Specify `$zhup` in Codex or `/zhup` in Claude Code.
 - If commands are missing, open Raycast and ask for full setup again. As a fallback, run **Import Extension**, press ⇧⌘G and select `~/.config/raycast/zhup-source/zh-app-finder`, or follow the manual steps below.
 - For a skill-only install, explicitly request copying the extracted zhup directory to the host's skills folder without running setup or scanning apps.
@@ -70,7 +69,7 @@ Ordinary `zhup` reports only provider, status and counts to the assistant. The t
 
 ## Manual install for Raycast only
 
-1. Download and unzip **[zh-app-finder.zip](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.4.0/release/zh-app-finder.zip)** ([Gitee mirror](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.4.0/release/zh-app-finder.zip)).
+1. Download and unzip **[zh-app-finder.zip](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.5.0/release/zh-app-finder.zip)** ([Gitee mirror](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.5.0/release/zh-app-finder.zip)).
 2. In [Raycast for Mac](https://www.raycast.com/), run **Import Extension** and select the extracted **zh-app-finder** folder. Return to the main search, run **zhapp** and try `计算器` for Calculator.
 
 The prebuilt extension requires no terminal, Node.js or API key. Use the file above. The repository’s Download ZIP contains source code. After manual import run `zhup` once to activate background checks.

@@ -95,7 +95,7 @@
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   },
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "homepage": "https://github.com/Griffonage/zh-app-finder",
   "repository": {
@@ -152,7 +152,7 @@
       "type": "checkbox",
       "title": "后台识别",
       "label": "将新增且未分类的应用名交给所选 AI",
-      "description": "仅自动更新时生效，每次最多 8 个名称，可能消耗额度。关闭后手动 zhup 仍会预览确认。本地词库不调用 AI。",
+      "description": "自动更新时识别所有符合条件的新应用，可能消耗额度。关闭后手动 zhup 仍会预览确认。本地词库不调用 AI。",
       "required": false,
       "default": true
     }

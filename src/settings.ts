@@ -139,8 +139,7 @@ export function candidates(
       (a, b) =>
         Number(!!a.retry) - Number(!!b.retry) ||
         (b.discoveredAt || 0) - (a.discoveredAt || 0),
-    )
-    .slice(0, 8);
+    );
   return new Map(selected.map((r) => [r.path, publicName(r)!]));
 }
 

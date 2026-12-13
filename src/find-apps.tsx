@@ -13,9 +13,14 @@ import {
   Toast,
 } from "@raycast/api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { configuration, refresh, updateIndex } from "./runtime";
+import {
+  configuration,
+  refresh,
+  updateIndex,
+  confirmRecognition,
+} from "./runtime";
 import { preferences } from "./preferences";
-import { defaults } from "./settings";
+import { candidates, defaults } from "./settings";
 import ModelSettings from "./model-settings";
 import { indexRow, search, Row, recent } from "./search";
 import { canShare, isPrivate, publicName, setPrivate } from "./privacy";
@@ -269,27 +274,19 @@ export default function FindApps() {
   );
   const recognize = async (single?: Row) => {
     if (!config.engine || busy) return;
-    const subset = (
-      single
-        ? [single]
-        : rows.filter((r) => r.info.cat === "other" && !r.source)
-    )
-      .filter((r) => canShare(dir, r))
-      .slice(0, 8);
-    if (!subset.length) {
+    const approved = single
+      ? new Map<string, string>(
+          canShare(dir, single) ? [[single.path, publicName(single)!]] : [],
+        )
+      : candidates(dir, rows);
+    if (!approved.size) {
       await showToast({ title: "没有可识别的未分类应用" });
       return;
     }
-    const approved = new Map(subset.map((r) => [r.path, publicName(r)!]));
-    const ok = await confirmAlert({
-      title: "允许将这些应用名交给模型？",
-      message: [
-        config.engine.destination || config.engine.name,
-        ...approved.values(),
-        "仅本次。应用名称本身可能涉及隐私。",
-      ].join("\n"),
-      primaryAction: { title: "确认识别" },
-    });
+    const ok = await confirmRecognition(
+      config.engine.destination || config.engine.name,
+      approved,
+    );
     if (ok) await run(true, single?.path, approved);
   };
   const common = (

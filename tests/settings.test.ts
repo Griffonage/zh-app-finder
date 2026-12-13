@@ -195,3 +195,21 @@ test("原生设置默认开启双开关，切换和重启更新后不发送存�
     autoSince: 300,
   });
 });
+
+test("大批量回执允许写入数超过八，但不超过索引总数", () => {
+  const base = {
+    request: "same",
+    provider: "raycast",
+    state: "recognized",
+    indexed: 300,
+  };
+  const result = (generated: number) =>
+    receipt(JSON.stringify({ ...base, generated }), "same");
+  assert.equal(result(220)?.generated, 220);
+  for (const invalid of [-1, 301, 1.5])
+    assert.equal(result(invalid), undefined);
+  assert.equal(
+    receipt(JSON.stringify({ ...base, state: "working", pending: 12 }), "same"),
+    undefined,
+  );
+});

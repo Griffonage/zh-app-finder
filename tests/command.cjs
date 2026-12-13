@@ -27,12 +27,16 @@ const scan = {
   scan: async () => apps,
 };
 let prefs = {};
+const progress = [];
 const provider = {
   getPreferenceValues: () => prefs,
   environment: { supportPath: fake, canAccess: () => true, launchType: "user" },
   AI: {
     ask: async (prompt) => {
       asks++;
+      const resultPath = path.join(fake, "zhup-result.json");
+      if (fs.existsSync(resultPath))
+        progress.push(JSON.parse(fs.readFileSync(resultPath)));
       return JSON.stringify(
         JSON.parse(prompt.split("\n").at(-1)).map((o) => ({
           id: o.id,
@@ -118,6 +122,63 @@ const run = () => m.exports.default({});
     ).rows;
     assert.equal(snap.find((x) => x.name === "Before").source, "");
     assert.equal(snap.find((x) => x.name === "After").source, "Raycast AI");
+    const addMany = (prefix, n) => {
+      for (let i = 0; i < n; i++)
+        apps.push({
+          name: prefix + i,
+          path: "/Applications/" + prefix + i + ".app",
+        });
+    };
+    addMany("AutoTool", 27);
+    stored["zhapp-last-scan-v2"] = 0;
+    await run();
+    const rows = () =>
+      JSON.parse(fs.readFileSync(path.join(fake, "apps-v1.json"))).rows;
+    assert.equal(
+      rows().filter(
+        (x) => x.name.startsWith("AutoTool") && x.source === "Raycast AI",
+      ).length,
+      27,
+    );
+    assert.equal(rows().find((x) => x.name === "Before").source, "");
+    assert.equal(prompts.length, 2);
+    provider.environment.launchType = "user";
+    addMany("ManualTool", 53);
+    approved = false;
+    const before = asks;
+    await run();
+    assert.equal(asks, before);
+    assert.equal(prompts.length, 3);
+    assert.match(prompts.at(-1).title, /54/);
+    assert.match(prompts.at(-1).message, /ManualTool52/);
+    approved = true;
+    const request = "00000000-1111-2222-3333-444444444444";
+    await m.exports.default({ launchContext: { request } });
+    assert.equal(prompts.length, 4);
+    assert.ok(progress.length > 1);
+    assert.equal(progress[0].pending, 54);
+    assert.ok(
+      progress.every(
+        (x) => x.request === request && x.state === "working" && x.pending > 0,
+      ),
+    );
+    const receipt = JSON.parse(
+      fs.readFileSync(path.join(fake, "zhup-result.json")),
+    );
+    assert.deepEqual(receipt, {
+      request,
+      state: "recognized",
+      provider: "raycast",
+      indexed: apps.length,
+      generated: 54,
+    });
+    assert.equal(
+      rows().filter((x) => x.source === "Raycast AI").length,
+      apps.length,
+    );
+    const after = asks;
+    await run();
+    assert.equal(asks, after);
     console.log(
       "Command simulation OK: preview, cancel, approved AI, cache, offline, elapsed interval, native preferences, cutoff",
     );

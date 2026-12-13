@@ -102,14 +102,14 @@ test("卸载或替换应用后无法把助手结果写到另一款应用", async
   assert.equal(load(dir).rows[0].source, "");
 });
 
-test("助手每批最多八款，过期批次不能写入", async (t) => {
+test("助手返回完整授权范围，过期批次不能写入", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "zhup-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const apps = Array.from({ length: 10 }, (_, i) => app("ExampleTool" + i));
   const invoke = (mode: string, input?: string) =>
     runAgent({ dir, mode, input, discover: async () => apps });
   const result = (await invoke("unknown")) as { batch: string; apps: object[] };
-  assert.equal(result.apps.length, 8);
+  assert.equal(result.apps.length, apps.length);
   const path = join(dir, "zhup-pending.json");
   const ticket = JSON.parse(readFileSync(path, "utf8"));
   ticket.expires = Date.now() - 1;
@@ -118,4 +118,65 @@ test("助手每批最多八款，过期批次不能写入", async (t) => {
     invoke("apply", JSON.stringify({ batch: result.batch, items: [info] })),
   );
   assert.equal(load(dir).rows.filter((r) => r.source).length, 0);
+});
+
+test("一次授权可返回并写入超过旧长度限制的全部资料", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "zhup-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const apps = Array.from({ length: 500 }, (_, i) => app("BulkTool" + i));
+  const invoke = (mode: string, input?: string) =>
+    runAgent({ dir, mode, input, discover: async () => apps });
+  setPrivate(dir, apps[395], true);
+  const { batch, apps: list } = (await invoke("unknown")) as {
+    batch: string;
+    apps: { id: number; name: string }[];
+  };
+  assert.equal(list.length, 499);
+  assert.ok(!list.some((x) => x.name === "BulkTool395"));
+  const items = list.map(({ id }) => ({ ...info, id }));
+  const raw = JSON.stringify({ batch, items });
+  assert.ok(raw.length > 32000);
+  await assert.rejects(
+    invoke("apply", JSON.stringify({ batch, items: [...items, info] })),
+  );
+  assert.deepEqual(await invoke("apply", raw), { updated: 499 });
+  assert.equal(load(dir).rows.filter((r) => r.source).length, 499);
+  assert.deepEqual(await invoke("unknown"), { apps: [] });
+});
+
+test("大批新应用可分段写入，保持编号和有效期并拒绝重放", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "zhup-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const apps = [app("Baseline")];
+  const invoke = (mode: string, input?: string) =>
+    runAgent({ dir, mode, input, discover: async () => apps });
+  await invoke("sync");
+  apps.push(...Array.from({ length: 31 }, (_, i) => app("NewTool" + i)));
+  const { batch, apps: list } = (await invoke("new")) as {
+    batch: string;
+    apps: { id: number }[];
+  };
+  assert.equal(list.length, 31);
+  const ticket = () =>
+    JSON.parse(readFileSync(join(dir, "zhup-pending.json"), "utf8"));
+  const end = ticket().expires;
+  const apply = (a: number, b: number, more = false) =>
+    invoke(
+      "apply",
+      JSON.stringify({
+        batch,
+        more,
+        items: list.slice(a, b).map(({ id }) => ({ ...info, id })),
+      }),
+    );
+  assert.deepEqual(await apply(0, 12, true), { updated: 12 });
+  assert.equal(ticket().expires, end);
+  await assert.rejects(apply(0, 1, true));
+  assert.deepEqual(await apply(12, 31), { updated: 19 });
+  await assert.rejects(apply(12, 31));
+  assert.deepEqual(await invoke("sync"), {
+    indexed: 32,
+    newUnknown: 0,
+    unknown: 1,
+  });
 });

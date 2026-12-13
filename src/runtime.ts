@@ -50,6 +50,23 @@ export function refresh(options: RefreshOptions = {}, metadata = false) {
     },
   });
 }
+export function confirmRecognition(
+  destination: string,
+  approved: ReadonlyMap<string, string>,
+  refreshed = false,
+) {
+  return confirmAlert({
+    title: `允许识别这 ${approved.size} 款应用？`,
+    message: [
+      destination + " · 仅本次，可能产生多次请求",
+      [...approved.values()].join("、"),
+      refreshed ? "取消仍保留本机更新。" : "应用名称本身可能涉及隐私。",
+    ].join("\n"),
+    primaryAction: { title: "确认识别" },
+    dismissAction: { title: refreshed ? "仅更新本机" : "取消" },
+  });
+}
+
 export async function updateIndex(
   settings: Options,
   manual: boolean,
@@ -82,16 +99,11 @@ export async function updateIndex(
   if (!approved.size)
     return result("cached", `${config.label} · 已索引 ${count} 款，无需识别`);
   if (manual) {
-    const ok = await confirmAlert({
-      title: "允许识别以下应用名？",
-      message: [
-        config.engine.destination || config.label,
-        ...approved.values(),
-        "仅本次。取消仍保留本机更新。",
-      ].join("\n"),
-      primaryAction: { title: "确认识别" },
-      dismissAction: { title: "仅更新本机" },
-    });
+    const ok = await confirmRecognition(
+      config.engine.destination || config.label,
+      approved,
+      true,
+    );
     if (!ok) return result("cancelled", `已取消识别 · 本地已索引 ${count} 款`);
   }
   const res = await refresh({

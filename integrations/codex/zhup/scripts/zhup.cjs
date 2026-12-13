@@ -22,7 +22,7 @@ function receipt(raw, request) {
     "cancelled",
     "partial",
     "recognized"
-  ].includes(data2.state) || !Number.isSafeInteger(data2.indexed) || data2.indexed < 0 || !Number.isSafeInteger(data2.generated) || data2.generated < 0 || data2.generated > 8)
+  ].includes(data2.state) || !Number.isSafeInteger(data2.indexed) || data2.indexed < 0 || !Number.isSafeInteger(data2.generated) || data2.generated < 0 || data2.generated > data2.indexed)
     return;
   const { state, provider, indexed, generated } = data2;
   return { state, provider, indexed, generated };
@@ -37,14 +37,20 @@ function requestRefresh(context) {
 async function raycastRefresh(dir) {
   const request = (0, import_node_crypto.randomUUID)();
   requestRefresh({ request });
-  const deadline = Date.now() + 12e4;
+  let deadline = Date.now() + 12e4;
+  let previous = "";
   while (Date.now() < deadline) {
     await (0, import_promises.setTimeout)(500);
     try {
-      const result = receipt(
-        (0, import_node_fs.readFileSync)((0, import_node_path.join)(dir, "zhup-result.json"), "utf8"),
-        request
-      );
+      const raw = (0, import_node_fs.readFileSync)((0, import_node_path.join)(dir, "zhup-result.json"), "utf8");
+      if (previous === raw) continue;
+      previous = raw;
+      const progress = JSON.parse(raw);
+      if (progress.request === request && progress.state === "working" && Number.isSafeInteger(progress.pending) && progress.pending > 0) {
+        deadline = Date.now() + 12e4;
+        continue;
+      }
+      const result = receipt(raw, request);
       if (result) return result;
     } catch {
     }
@@ -625,6 +631,11 @@ var leaseFile = "zhup-pending.json";
 var recent = (r) => !!r.discoveredAt && r.discoveredAt <= Date.now() && Date.now() - r.discoveredAt < 7 * 864e5;
 var fingerprint = (row) => hash(JSON.stringify([row.path, row.bundleId, publicName(row)]));
 var eligible = (dir, r) => !r.source && r.info.cat === "other" && canShare(dir, r);
+function saveTicket(ticketPath, ticket) {
+  const tmp = ticketPath + "." + (0, import_node_crypto4.randomUUID)();
+  (0, import_node_fs4.writeFileSync)(tmp, JSON.stringify(ticket), { flag: "wx", mode: 384 });
+  (0, import_node_fs4.renameSync)(tmp, ticketPath);
+}
 async function runAgent({ dir, mode, input, discover }) {
   if (!["sync", "new", "unknown", "apply"].includes(mode))
     throw Error("invalid mode");
@@ -637,20 +648,22 @@ async function runAgent({ dir, mode, input, discover }) {
     discover: discover ?? (async () => discoverLocal(load(dir).rows)),
     apply(rows) {
       if (mode === "apply") {
-        if (!input || input.length > 32e3 || !(0, import_node_fs4.existsSync)(ticketPath))
-          throw Error("no batch");
+        if (!input || !(0, import_node_fs4.existsSync)(ticketPath)) throw Error("no batch");
         const active = JSON.parse((0, import_node_fs4.readFileSync)(ticketPath, "utf8"));
+        if (!Array.isArray(active.ids) || input.length > 1024 + active.ids.length * 4096)
+          throw Error("invalid batch");
         const data2 = JSON.parse(input);
-        if (!data2 || data2.batch !== active.batch || !(active.expires > Date.now()) || !Array.isArray(data2.items) || !data2.items.length || data2.items.length > 8)
+        if (!data2 || data2.batch !== active.batch || !(active.expires > Date.now()) || !Array.isArray(data2.items) || !data2.items.length || data2.items.length > active.ids.length)
           throw Error("invalid batch");
         const updates = parseReply(
           JSON.stringify(data2.items),
           active.ids.length
         );
         if (updates.size !== data2.items.length) throw Error("invalid metadata");
+        const byId = new Map(rows.map((row) => [fingerprint(row), row]));
         const targets = [];
         for (const [id, info2] of updates) {
-          const r = rows.find((row) => fingerprint(row) === active.ids[id]);
+          const r = byId.get(active.ids[id]);
           if (!r || !eligible(dir, r)) throw Error("index changed");
           targets.push([r, info2]);
         }
@@ -659,7 +672,10 @@ async function runAgent({ dir, mode, input, discover }) {
           r.source = "用户授权的 AI 助手";
           delete r.retry;
         }
-        (0, import_node_fs4.unlinkSync)(ticketPath);
+        if (data2.more === true && data2.items.length < active.ids.filter(Boolean).length) {
+          for (const id of updates.keys()) active.ids[id] = "";
+          saveTicket(ticketPath, active);
+        } else (0, import_node_fs4.unlinkSync)(ticketPath);
         result = { updated: targets.length };
         return;
       }
@@ -673,7 +689,9 @@ async function runAgent({ dir, mode, input, discover }) {
         };
         return;
       }
-      const selected = (mode === "new" ? added : pending).sort((a, b) => (b.discoveredAt || 0) - (a.discoveredAt || 0)).slice(0, 8);
+      const selected = (mode === "new" ? added : pending).sort(
+        (a, b) => (b.discoveredAt || 0) - (a.discoveredAt || 0)
+      );
       if (!selected.length) {
         result = { apps: [] };
         return;
@@ -684,9 +702,7 @@ async function runAgent({ dir, mode, input, discover }) {
         expires: Date.now() + 15 * 6e4,
         ids: selected.map(fingerprint)
       };
-      const tmp = ticketPath + "." + (0, import_node_crypto4.randomUUID)();
-      (0, import_node_fs4.writeFileSync)(tmp, JSON.stringify(ticket), { flag: "wx", mode: 384 });
-      (0, import_node_fs4.renameSync)(tmp, ticketPath);
+      saveTicket(ticketPath, ticket);
       result = {
         batch,
         apps: selected.map((r, id) => ({ id, name: publicName(r) })),
@@ -890,7 +906,7 @@ async function main() {
   }
   if (mode === "setup") {
     const bundle = (0, import_node_fs6.readFileSync)((0, import_node_path8.join)(__dirname, "../assets/zh-app-finder.zip"));
-    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "00032680e5968ccdaa131f29909e3cc0ac618bd10a9db58983077e8fcf46855e")
+    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "32773d4aa448472203344f794f09b30ccf6bf51d9e863e8bd5ed5256a4cdf3e4")
       throw Error("archive");
     const skill = process.argv[3] ? installSkill(home, (0, import_node_path8.join)(__dirname, ".."), process.argv[3]) : "in-place";
     if (!raycastAvailable(home)) {
@@ -898,8 +914,8 @@ async function main() {
       process.exitCode = 2;
       return;
     }
-    const status = installExtension(root, bundle, "00032680e5968ccdaa131f29909e3cc0ac618bd10a9db58983077e8fcf46855e");
-    installExtension(root, bundle, "00032680e5968ccdaa131f29909e3cc0ac618bd10a9db58983077e8fcf46855e", "zhup-source");
+    const status = installExtension(root, bundle, "32773d4aa448472203344f794f09b30ccf6bf51d9e863e8bd5ed5256a4cdf3e4");
+    installExtension(root, bundle, "32773d4aa448472203344f794f09b30ccf6bf51d9e863e8bd5ed5256a4cdf3e4", "zhup-source");
     const counts = await runAgent({ dir, mode: "sync" });
     const rows = load(dir).rows;
     if (!rows.length || !counts || !("indexed" in counts) || counts.indexed !== rows.length)
