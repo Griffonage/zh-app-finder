@@ -15,7 +15,13 @@ import {
 import { createServer } from "node:http";
 import { scan, App } from "../src/scan";
 import { lookup, readMappings, saveMappings } from "../src/mappings";
-import { clearIndex, merge, load, synchronize } from "../src/storage";
+import {
+  clearIndex,
+  merge,
+  load,
+  synchronize,
+  reserveAIRequest,
+} from "../src/storage";
 import { makeEngine, parseReply, promptFor } from "../src/model";
 import { search, indexRow } from "../src/search";
 const app = (name: string): App => ({
@@ -449,4 +455,34 @@ test("手动保存、修改、删除映射，拒绝重名、过期编辑和损�
   writeFileSync(path, "invalid");
   assert.throws(() => saveMappings(dir, [], [a]));
   assert.equal(readFileSync(path, "utf8"), "invalid");
+});
+
+test("Raycast AI 的滚动分钟与小时额度跨刷新共享，清除索引不重置", (t) => {
+  const dir = tmp(t),
+    start = Date.now();
+  for (let minute = 0; minute < 10; minute++) {
+    for (let i = 0; i < 10; i++)
+      assert.equal(reserveAIRequest(dir, start + minute * 60000), true);
+    assert.equal(reserveAIRequest(dir, start + minute * 60000 + 59999), false);
+  }
+  clearIndex(dir);
+  assert.equal(reserveAIRequest(dir, start + 3599999), false);
+  assert.equal(reserveAIRequest(dir, start + 3600000), true);
+});
+test("映射保存能恢复中断的写入，不抢占活跃锁或覆盖后续编辑", (t) => {
+  const dir = tmp(t),
+    file = join(dir, "user-mappings.json"),
+    lock = file + ".lock";
+  const first = { ...app("A"), keyword: "one" },
+    second = { ...app("B"), keyword: "two" };
+  saveMappings(dir, [], [first]);
+  writeFileSync(file + ".tmp", "incomplete");
+  mkdirSync(lock);
+  assert.throws(() => saveMappings(dir, [first], [second]));
+  assert.equal(readFileSync(file + ".tmp", "utf8"), "incomplete");
+  assert.deepEqual(readMappings(dir), [first]);
+  utimesSync(lock, 1, 1);
+  saveMappings(dir, [first], [second]);
+  assert.throws(() => saveMappings(dir, [first], []));
+  assert.deepEqual(readMappings(dir), [second]);
 });

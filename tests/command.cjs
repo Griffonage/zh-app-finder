@@ -208,11 +208,23 @@ const run = () => m.exports.default({});
     );
     assert.deepEqual(receipt, {
       request,
-      state: "recognized",
+      state: "partial",
       provider: "raycast",
       indexed: apps.length,
-      generated: 54,
+      generated: 40,
     });
+    assert.equal(asks, 10);
+    assert.equal(rows().filter((x) => !x.source).length, 14);
+    await run();
+    assert.equal(asks, 10);
+    // Advance the rolling minute without sleeping or losing the hourly budget.
+    const ledger = path.join(fake, "raycast-ai-requests.json");
+    fs.writeFileSync(
+      ledger,
+      JSON.stringify(JSON.parse(fs.readFileSync(ledger)).map((t) => t - 61000)),
+    );
+    await run();
+    assert.equal(asks, 12);
     assert.equal(
       rows().filter((x) => x.source === "Raycast AI").length,
       apps.length,

@@ -127,7 +127,7 @@ export async function updateIndex(
     update,
     retry: manual,
   });
-  if (res.busy) return result("busy", "索引正在更新，请稍后重试");
+  if (res.busy) return result("busy", "未发送识别请求，索引更新完成后请重试");
   return result(
     res.lastError ? "partial" : "recognized",
     `${config.label} · 识别 ${res.generated} 款${res.lastError ? " · " + res.lastError : ""}`,

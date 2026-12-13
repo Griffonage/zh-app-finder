@@ -1,3 +1,4 @@
+import { setInterval, clearInterval } from "node:timers";
 import {
   existsSync,
   mkdirSync,
@@ -97,6 +98,27 @@ export function merge(old: Cached[], apps: App[]): Cached[] {
   });
 }
 
+// All Raycast AI calls run under sync.lock. Count attempts before sending,
+// across foreground, scheduled and retried requests, even after an index reset.
+export function reserveAIRequest(dir: string, now = Date.now()) {
+  const path = join(dir, "raycast-ai-requests.json");
+  const history: number[] = existsSync(path)
+    ? JSON.parse(readFileSync(path, "utf8"))
+    : [];
+  if (!Array.isArray(history) || !history.every(Number.isSafeInteger))
+    throw Error("请求记录无效");
+  const hour = history.filter((t) => t > now - 3600000);
+  if (hour.length >= 100 || hour.filter((t) => t > now - 60000).length >= 10)
+    return false;
+  const tmp = path + "." + randomUUID();
+  writeFileSync(tmp, JSON.stringify([...hour, now]), {
+    flag: "wx",
+    mode: 0o600,
+  });
+  renameSync(tmp, path);
+  return true;
+}
+
 type Options = {
   dir: string;
   discover: (previous: Cached[]) => Promise<App[] | null>;
@@ -141,6 +163,18 @@ export async function synchronize({
       return false;
     }
   };
+  // Discovery can take longer than the two-minute stale-lock threshold.
+  const heartbeat = setInterval(() => {
+    try {
+      if (owns()) {
+        const now = new Date();
+        utimesSync(lock, now, now);
+      }
+    } catch {
+      /* Recheck ownership before sending or committing. */
+    }
+  }, 30000);
+  heartbeat.unref();
   try {
     const old = load(dir);
     const apps = await discover(old.rows);
@@ -200,6 +234,15 @@ export async function synchronize({
         .splice(0, engine.name === "Ollama" ? 4 : 10)
         .filter((r) => canShare(dir, r));
       if (!batch.length) continue;
+      if (!owns()) throw Error("索引已由另一个任务更新");
+      if (engine.name === "Raycast AI" && !reserveAIRequest(dir)) {
+        // Leave unsent apps unclassified. Scheduled work is reconsidered
+        // at the next eligible refresh. Manual consent is not persisted.
+        lastError = "Raycast AI 请求已达上限，剩余应用请稍后重试";
+        pending.length = 0;
+        commit();
+        break;
+      }
       let stop = false;
       try {
         const reply = await engine.ask(
@@ -238,6 +281,7 @@ export async function synchronize({
     }
     return { rows, busy: false, generated, lastError };
   } finally {
+    clearInterval(heartbeat);
     if (owns()) unlinkSync(lock);
   }
 }
