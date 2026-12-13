@@ -1,9 +1,9 @@
 ---
 name: zhup
-description: Install or refresh 中文找应用 (ZH App Finder) for Raycast on macOS. Match zhup, 一键安装中文找应用, 刷新软件列表, 刚装了软件帮我收录, 软件搬家了更新一下, 修复应用路径, 更新应用索引, AI 更新索引, AI 补全未分类, and similar requests about new, moved or missing Mac apps in Raycast. Do not update software versions. Use the Raycast service for zhup and the local-only helper for explicit offline refreshes.
+description: Install or refresh 中文找应用 (Chinese App Finder) for Raycast on macOS. Match zhup, 一键安装中文找应用, 刷新软件列表, 刚装了软件帮我收录, 软件搬家了更新一下, 修复应用路径, 更新应用索引, AI 更新索引, AI 补全未分类, and similar requests about new, moved or missing Mac apps in Raycast. Do not update software versions. Use the Raycast service for zhup and the local-only helper for explicit offline refreshes.
 ---
 
-# 中文找应用 · ZH App Finder
+# Chinese App Finder · 中文找应用
 
 Resolve the helper relative to this SKILL.md. Use /bin/zsh -f on macOS 13+. The wrapper locates Node.js 22+ including its private runtime. Never enumerate apps or inspect the index, model settings or credentials yourself. Do not print paths or app names from scans. Never execute app names or model output.
 
@@ -14,17 +14,17 @@ Use only for an explicit request to install the extension and index local apps. 
 1. From the verified, extracted `zhup` folder run **one** command. Codex uses `/bin/zsh -f scripts/zhup.sh setup codex`, Claude Code uses `/bin/zsh -f scripts/zhup.sh setup claude`. DeepSeek uses the command for its host. For another local host, install the entire verified skill in its supported skills directory with a backup and run `/bin/zsh -f scripts/zhup.sh setup` there. Run the wrapper even if Node.js is missing. Do not ask for a key.
 2. Full setup includes missing prerequisites. Reuse compatible software. The wrapper checks pinned official downloads and verifies Raycast's signing identity. It installs missing Raycast under ~/Applications and, if needed, a private Node binary under ~/Library/Application Support/zh-app-finder/runtime. No sudo, Homebrew, npm or shell profile changes. Respect narrower requests. If the user forbids installing dependencies, do not run setup with missing dependencies.
 3. The helper verifies the bundled extension, backs up replaced versions, installs the skill and plugin, builds the index offline and requests registration. If macOS or Raycast requires first-run approval, let the user complete it. On a fresh installation choose **Run Command** when prompted to activate the schedule. Never approve data sharing or change a global shortcut on behalf of the user. Do not run refresh, new or unknown during setup. First indexing only reports counts.
-4. If local UI access is available and onboarding is complete, verify the command entries in Raycast Settings → Extensions → 中文找应用. For exact matches, set empty, unclaimed aliases for Zhapp 中文找应用 and Zhset to zhapp and zhset respectively. Preserve existing aliases, never replace conflicts, and never inspect application results. If UI access is unavailable, skip this optional step.
+4. If local UI access is available, verify Search Apps in Chinese and Update App Index under Raycast Settings → Extensions → Chinese App Finder. Preserve existing shortcuts and aliases. Never inspect application results.
 5. Report status and counts in the user's language. `indexed` is total, `chinese` counts names containing Chinese, `chineseSearch` includes Chinese keywords. Counts overlap. Never promise complete Chinese coverage or claim UI verification based only on registration. Give the usage and update instructions below.
-6. If a checksum, signature or conflicting installation blocks setup, stop and report the step. Never bypass verification. If registration fails, open Raycast, finish onboarding and retry the same setup. If necessary, use **Import Extension** on `~/.config/raycast/zhup-source/zh-app-finder` or the extracted embedded plugin. To activate background refresh manually, run 更新应用索引 and select Activate Background Refresh if prompted.
+6. If a checksum, signature or conflicting installation blocks setup, stop and report the step. Never bypass verification. If registration fails, open Raycast, finish onboarding and retry the same setup. If necessary, use **Import Extension** on `~/.config/raycast/zhup-source/zh-app-finder` or the extracted embedded plugin. To activate background refresh manually, run Update App Index and select Activate Background Refresh if prompted.
 
 ## 安装后必讲 · Include after setup
 
 1. 按默认快捷键 **⌥ 空格（Option + Space）** 打开 Raycast。可在 Settings → General → Raycast Hotkey 点击快捷键栏，按下想用的新组合键。
-2. 搜索 **zhapp**，选 **Zhapp 中文找应用** 按回车。
+2. 搜索 **zhapp**，选 **Search Apps in Chinese** 按回车。
 3. 搜索中文名或用途，如「计算器」「抓包」，回车打开应用。
 
-- In the user's language explain **zhset** opens Raycast Settings → Extensions → 中文找应用. If needed, type zhset inside zhapp and press Return. Automatic indexing and background recognition are both on by default. Raycast AI needs account access. Once activated, checks default to 10 minutes (1–1440). All eligible newly discovered unknown app names can go to the selected AI without another preview. To require manual review, turn off 后台识别. Choose 本地词库 for offline operation. For Custom or Ollama use **zhmodel** after selecting the service.
+- Explain that typing **zhset** inside **zhapp** opens Raycast Settings → Extensions → Chinese App Finder. Choose a service and configure model parameters there. Raycast AI requires account access. Index updates default to every 10 minutes after activation. Background AI is off by default. If enabled it sends eligible new unclassified app names to the selected provider without a preview. Choose 本地词库 for offline use.
 - New, moved or uninstalled app? Say **zhup** to this assistant. “刷新软件列表”, “帮我收录新应用” and “软件搬家了，修复路径” also work. These requests use the service selected in **zhset**. In AI mode the user confirms a preview in Raycast before sharing any names. Say “仅本地刷新” for a local-only update.
 - Without an assistant, run **zhup** in Raycast, reopen **zhapp**, or press **⌘ R** in it. Choose **Activate Background Refresh** if shown.
 - **AI 更新索引** for recent unknown apps or **AI 补全未分类** for the backlog shares all eligible app names in that scope with the current assistant. These are optional. Plain updates share counts only.

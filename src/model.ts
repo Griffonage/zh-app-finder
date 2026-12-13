@@ -127,7 +127,7 @@ export function validate(raw: unknown): Info | undefined {
     han(desc) &&
     tags.some(han) &&
     Object.hasOwn(categories, cat) &&
-    ![zh, desc, ...tags].some((s) => /https?:|file:|[<>\[\]]/i.test(s))
+    ![zh, desc, ...tags].some((s) => /https?:|file:|[<>[\]]/i.test(s))
   )
     return { zh, desc, tags, cat };
 }

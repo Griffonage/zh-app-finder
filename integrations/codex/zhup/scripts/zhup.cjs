@@ -28,7 +28,7 @@ function receipt(raw, request) {
   return { state, provider, indexed, generated };
 }
 function requestRefresh(context) {
-  const url = "raycast://extensions/griffonage/zh-app-finder/sync-apps?context=" + encodeURIComponent(JSON.stringify(context));
+  const url = "raycast://extensions/a7411580828/zh-app-finder/sync-apps?context=" + encodeURIComponent(JSON.stringify(context));
   (0, import_node_child_process.execFileSync)("/usr/bin/open", ["-b", "com.raycast.macos", url], {
     stdio: "ignore",
     timeout: 1e4
@@ -356,7 +356,7 @@ function validate(raw) {
     0,
     14
   ) : [];
-  if (han(zh) && han(desc) && tags.some(han) && Object.hasOwn(categories, cat) && ![zh, desc, ...tags].some((s) => /https?:|file:|[<>\[\]]/i.test(s)))
+  if (han(zh) && han(desc) && tags.some(han) && Object.hasOwn(categories, cat) && ![zh, desc, ...tags].some((s) => /https?:|file:|[<>[\]]/i.test(s)))
     return { zh, desc, tags, cat };
 }
 function parseReply(text, count) {
@@ -756,7 +756,7 @@ function installExtension(root, archive, expected, subdir = "extensions") {
     const manifest = JSON.parse(
       (0, import_node_fs5.readFileSync)((0, import_node_path7.join)(target, "package.json"), "utf8")
     );
-    if (manifest.name !== extensionName || manifest.author !== "griffonage")
+    if (manifest.name !== extensionName || !["griffonage", "a7411580828"].includes(manifest.author))
       throw Error("conflict");
   }
   (0, import_node_fs5.mkdirSync)(root, { recursive: true, mode: 448 });
@@ -906,7 +906,7 @@ async function main() {
   }
   if (mode === "setup") {
     const bundle = (0, import_node_fs6.readFileSync)((0, import_node_path8.join)(__dirname, "../assets/zh-app-finder.zip"));
-    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "7bdcfa921b16e6f5eb8784a73915ba41e6cf4d5950b42ec67d6f52ec74438609")
+    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "8b3af5b2cb170db6ea552ff4ade1b09a23303d51429dcb2714477849470c1239")
       throw Error("archive");
     const skill = process.argv[3] ? installSkill(home, (0, import_node_path8.join)(__dirname, ".."), process.argv[3]) : "in-place";
     if (!raycastAvailable(home)) {
@@ -914,8 +914,8 @@ async function main() {
       process.exitCode = 2;
       return;
     }
-    const status = installExtension(root, bundle, "7bdcfa921b16e6f5eb8784a73915ba41e6cf4d5950b42ec67d6f52ec74438609");
-    installExtension(root, bundle, "7bdcfa921b16e6f5eb8784a73915ba41e6cf4d5950b42ec67d6f52ec74438609", "zhup-source");
+    const status = installExtension(root, bundle, "8b3af5b2cb170db6ea552ff4ade1b09a23303d51429dcb2714477849470c1239");
+    installExtension(root, bundle, "8b3af5b2cb170db6ea552ff4ade1b09a23303d51429dcb2714477849470c1239", "zhup-source");
     const counts = await runAgent({ dir, mode: "sync" });
     const rows = load(dir).rows;
     if (!rows.length || !counts || !("indexed" in counts) || counts.indexed !== rows.length)

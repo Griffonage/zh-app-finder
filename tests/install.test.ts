@@ -68,6 +68,18 @@ test("校验失败不安装，已安装版本可恢复，拒绝符号链接和�
   assert.equal(installExtension(home, archive, hash), "installed");
   assert.equal(hasExtension(target), true);
   assert.equal(installExtension(home, archive, hash), "current");
+  const manifest = JSON.parse(
+    readFileSync(join(target, "package.json"), "utf8"),
+  );
+  writeFileSync(
+    join(target, "package.json"),
+    JSON.stringify({ ...manifest, author: "other" }),
+  );
+  assert.throws(() => installExtension(home, archive, hash), /conflict/);
+  writeFileSync(
+    join(target, "package.json"),
+    JSON.stringify({ ...manifest, author: "griffonage" }),
+  );
   writeFileSync(join(target, "sync-apps.js"), "old");
   assert.equal(installExtension(home, archive, hash), "upgraded");
   const backups = join(home, "zhup-backups");

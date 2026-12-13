@@ -65,7 +65,10 @@ export function installExtension(
     const manifest = JSON.parse(
       readFileSync(join(target, "package.json"), "utf8"),
     );
-    if (manifest.name !== extensionName || manifest.author !== "griffonage")
+    if (
+      manifest.name !== extensionName ||
+      !["griffonage", "a7411580828"].includes(manifest.author)
+    )
       throw Error("conflict");
   }
   mkdirSync(root, { recursive: true, mode: 0o700 });

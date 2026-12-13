@@ -49,8 +49,6 @@ try {
     [
       "find-apps.js",
       "sync-apps.js",
-      "configure.js",
-      "model-settings.js",
       "plugin.json",
       "package.json",
       "assets/icon.png",

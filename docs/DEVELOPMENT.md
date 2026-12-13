@@ -40,20 +40,24 @@ The package command checks types, runs tests, builds the extension and creates b
 In Shortcuts, use Open URLs with this link. Raycast may ask for confirmation.
 
 ```text
-raycast://extensions/griffonage/zh-app-finder/sync-apps
+raycast://extensions/a7411580828/zh-app-finder/sync-apps
 ```
 
 ## 一键安装 · Full setup
 
 `src/install.ts` 安装技能及内置插件，使用 Raycast 本地开发构建通知注册命令。`src/mac-apps.ts` 通过本机 Spotlight 与应用包元数据补充位置和中文资料。打包时将插件 ZIP 放入技能的 assets 目录，并将插件摘要编译进辅助程序。请同时提交技能源码目录内的许可证、内置插件和辅助程序。
 
-The setup helper stages the embedded ZIP, checks its SHA256, backs up replaced files, indexes locally and requests registration using Raycast CLI build events. These events depend on the local Raycast version. Verify zhapp, zhset, zhmodel and zhup on a Mac. The command `/bin/zsh -f scripts/zhup.sh setup codex` in an extracted skill performs a real install and scan. For isolated tests use `npm test` instead. Keep the skill's bundled ZIP, LICENSE and helper in sync with the release.
+The setup helper stages the embedded ZIP, checks its SHA256, backs up replaced files, indexes locally and requests registration using Raycast CLI build events. These events depend on the local Raycast version. Verify zhapp, its in-list zhset shortcut, and zhup on a Mac. The command `/bin/zsh -f scripts/zhup.sh setup codex` in an extracted skill performs a real install and scan. For isolated tests use `npm test` instead. Keep the skill's bundled ZIP, LICENSE and helper in sync with the release.
 
 ## 服务与定时更新 · Providers and scheduling
 
-`src/configure.ts` 调用 openExtensionPreferences，`package.json` 定义服务、自动更新、间隔和后台识别。两个开关默认打开。`src/preferences.ts` 读取原生偏好并用 Raycast LocalStorage 保存服务状态、密钥和后台启用时间。`src/model-settings.tsx` 仅为自定义 AI 和 Ollama 提供模型输入框。`src/settings.ts` 控制间隔和后台识别范围。清单中的 1m 为检查频率，实际扫描默认间隔 10 分钟。`sync-apps` 和列表内的刷新共用 `src/runtime.ts`。测试请使用模拟密钥和虚构应用。
+`package.json` 定义识别服务、模型参数与更新配置。扩展内输入 zhset 打开原生设置。`src/preferences.ts` 读取原生偏好，仅保存时间和服务摘要。自动更新默认开启，后台识别默认关闭。
 
-The scheduled command checks the clock every minute and only scans when due. Preferences default to Raycast AI and 10 minutes. Automatic updates and recognition of new unknown apps default to on. A provider change resets the discovery cutoff. The skill's refresh bridge uses Raycast's confirmation dialog and validates a per-request receipt. Use synthetic data and dummy keys in tests.
+The scheduled command checks the clock every minute and only scans when due. Preferences default to Raycast AI and 10 minutes. Automatic indexing is on by default. Background recognition is opt-in. A provider change resets the discovery cutoff. The skill's refresh bridge uses Raycast's confirmation dialog and validates a per-request receipt. Use synthetic data and dummy keys in tests.
+
+## 商店版 · Raycast Store
+
+只在根目录的 `package.json` 和 `src/` 修改插件名称、命令、偏好与运行时代码。商店说明和更新记录位于 `store/`。运行 `npm run store:sync` 生成 `work/store/zh-app-finder/`，检查该目录的 Git 差异后再单独执行商店发布。同步不会提交审核，也不会改动商店截图。GitHub 和 Gitee 的 ZIP 与商店版共用运行时代码。
 
 ## 维护镜像 · Mirroring
 
@@ -61,7 +65,7 @@ The scheduled command checks the clock every minute and only scans when due. Pre
 
 Update the package and lockfile versions when releasing. Rebuild, review and commit source, documentation, ZIP and checksum together. Both remotes share release tags. The Gitee main branch gets a separate homepage commit.
 
-在 GitHub 主线编辑 [GitHub 首页](README.md) 和 [Gitee 首页](README.gitee.md)。英文版共用。Gitee 首页引用 main 上的 INSTALL.gitee.md，下载包仍固定到发布标签。日常同步先运行 `git push origin main`，再运行 `sh scripts/publish-gitee.sh`。脚本只替换 Gitee 分支上的 README.md，保留历史，不修改工作区。若 Gitee 有独立修改，先核对并合入主线。
+在 GitHub 主线编辑 [GitHub 首页](README.md) 和 [Gitee 首页](README.gitee.md)。英文版共用。Gitee 首页的 INSTALL.gitee.md 和下载包均固定到发布标签。日常同步先运行 `git push origin main`，再运行 `sh scripts/publish-gitee.sh`。脚本只替换 Gitee 分支上的 README.md，保留历史，不修改工作区。若 Gitee 有独立修改，先核对并合入主线。
 
 ```sh
 version="v$(node -p "require('./package.json').version")"
@@ -77,4 +81,4 @@ sh scripts/publish-gitee.sh
 
 `integrations/codex/zhup/scripts/zhup.sh` 由 macOS 自带的 zsh 执行。完整安装按需下载依赖，普通刷新不触发下载。更新依赖版本时请重新核对 [Node.js SHA256](https://nodejs.org/dist/v24.24.0/SHASUMS256.txt) 和 [Raycast 发布包校验值](https://github.com/Homebrew/homebrew-cask/blob/HEAD/Casks/r/raycast.rb)，同时验证签名。请用隔离目录测试，避免替换正在使用的应用。
 
-Full setup uses macOS zsh to bootstrap missing prerequisites. Refresh never installs dependencies. Check both CPU architectures when updating pinned versions and test signatures in an isolated directory. Test a fresh setup, an upgrade and repeat runs. Confirm that Zhset opens native preferences and the two switches default to on. Keep simulated requests separate from real app metadata.
+Full setup uses macOS zsh to bootstrap missing prerequisites. Refresh never installs dependencies. Check both CPU architectures when updating pinned versions and test signatures in an isolated directory. Test a fresh setup, an upgrade and repeat runs. Confirm that typing zhset in zhapp opens native preferences and background recognition defaults to off. Keep simulated requests separate from real app metadata.

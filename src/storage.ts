@@ -118,7 +118,9 @@ export async function synchronize({
   // A foreground search and an hourly refresh may run in separate processes.
   try {
     if (Date.now() - statSync(lock).mtimeMs > 120000) unlinkSync(lock);
-  } catch {}
+  } catch {
+    /* No existing lock. */
+  }
   try {
     writeFileSync(lock, token, { flag: "wx", mode: 0o600 });
   } catch (error) {

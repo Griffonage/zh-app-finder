@@ -19,7 +19,7 @@ export default async function command(props: LaunchProps) {
       await showHUD(
         opts.automatic
           ? "已启用后台更新 · 每 " + opts.minutes + " 分钟检查一次"
-          : "自动更新已暂停，可用 zhset 开启",
+          : "自动更新已暂停，可在扩展设置中开启",
       );
       return;
     }
@@ -56,6 +56,7 @@ export default async function command(props: LaunchProps) {
       await showHUD(result.message);
     }
   } catch {
-    if (manual) await showHUD("更新未完成，请用 zhset 检查识别服务或稍后重试");
+    if (manual)
+      await showHUD("更新未完成，请在扩展设置中检查识别服务或稍后重试");
   }
 }

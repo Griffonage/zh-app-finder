@@ -59,6 +59,7 @@ const provider = {
   },
   LocalStorage: {
     getItem: async (k) => stored[k],
+    removeItem: async (k) => delete stored[k],
     setItem: async (k, v) => (stored[k] = v),
   },
   getApplications: async () => apps,
@@ -104,20 +105,29 @@ const run = () => m.exports.default({});
     assert.equal(asks, 1);
     provider.environment.launchType = "back";
     prefs = { recognition: "raycast", automaticUpdates: false };
-    stored["zhapp-last-scan-v2"] = 0;
+    stored["last-scan"] = 0;
     const paused = scans;
     await run();
     assert.equal(scans, paused);
     prefs = { recognition: "raycast", updateMinutes: "10" };
-    stored["zhapp-last-scan-v2"] = Date.now();
+    stored["last-scan"] = Date.now();
     await run();
-    assert.ok(JSON.parse(stored["zhapp-settings-v2"]).autoSince);
+    assert.equal(stored["recognition-cutoff"], undefined);
+    assert.equal(
+      require("../package.json").preferences.find(
+        (p) => p.name === "recognizeNew",
+      ).default,
+      false,
+    );
+    prefs.recognizeNew = true;
+    await run();
+    assert.ok(stored["recognition-cutoff"]);
     await new Promise((r) => setTimeout(r, 8));
     const calls = scans;
     await run();
     assert.equal(scans, calls);
     apps.push({ name: "After", path: "/Applications/After.app" });
-    stored["zhapp-last-scan-v2"] = Date.now() - 610000;
+    stored["last-scan"] = Date.now() - 610000;
     await run();
     assert.equal(asks, 2);
     assert.equal(prompts.length, 2);
@@ -134,7 +144,7 @@ const run = () => m.exports.default({});
         });
     };
     addMany("AutoTool", 27);
-    stored["zhapp-last-scan-v2"] = 0;
+    stored["last-scan"] = 0;
     await run();
     const rows = () =>
       JSON.parse(fs.readFileSync(path.join(fake, "apps-v1.json"))).rows;

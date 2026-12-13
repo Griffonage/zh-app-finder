@@ -32,7 +32,7 @@ export function requestRefresh(
   context: { request: string } | { activateOnly: true },
 ) {
   const url =
-    "raycast://extensions/griffonage/zh-app-finder/sync-apps?context=" +
+    "raycast://extensions/a7411580828/zh-app-finder/sync-apps?context=" +
     encodeURIComponent(JSON.stringify(context));
   execFileSync("/usr/bin/open", ["-b", "com.raycast.macos", url], {
     stdio: "ignore",

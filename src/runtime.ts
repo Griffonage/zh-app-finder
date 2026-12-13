@@ -22,14 +22,14 @@ export function configuration(settings: Options = defaults) {
       label,
       warning:
         settings.recognition === "raycast" && !engine
-          ? "Raycast AI 不可用，请检查账户权限或运行 zhset"
+          ? "Raycast AI 不可用，请检查账户权限或打开扩展设置"
           : undefined,
     };
   } catch {
     return {
       engine: undefined,
       label,
-      warning: "请运行 zhset 填写或检查模型参数",
+      warning: "请打开扩展设置 填写或检查模型参数",
     };
   }
 }
@@ -102,7 +102,7 @@ export async function updateIndex(
   if (!config.engine)
     return result(
       "unavailable",
-      config.warning || "所选服务不可用，请运行 zhset",
+      config.warning || "所选服务不可用，请打开扩展设置",
     );
   const approved = candidates(
     dir,

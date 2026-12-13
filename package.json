@@ -1,23 +1,22 @@
 {
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "zh-app-finder",
-  "title": "中文找应用",
-  "description": "按中文功能、拼音和两级分类查找并启动 Mac 应用。",
+  "title": "Chinese App Finder",
+  "description": "Find and launch Mac apps by Chinese descriptions, pinyin, initials, or your own keywords.",
   "icon": "icon.png",
-  "author": "griffonage",
+  "author": "a7411580828",
   "platforms": [
     "macOS"
   ],
   "categories": [
-    "Productivity",
-    "Utilities"
+    "Productivity"
   ],
   "license": "MIT",
   "commands": [
     {
       "name": "find-apps",
-      "title": "Zhapp 中文找应用",
-      "description": "用功能、拼音或分类搜索 Mac 应用，回车启动。",
+      "title": "Search Apps in Chinese",
+      "description": "Find apps by function, category, or custom keyword and press Return to launch.",
       "keywords": [
         "找应用",
         "应用搜索",
@@ -26,14 +25,17 @@
         "中文",
         "zhapp",
         "zhaoyingyong",
-        "app finder"
+        "app finder",
+        "中文找应用",
+        "pinyin"
       ],
-      "mode": "view"
+      "mode": "view",
+      "subtitle": "Chinese App Finder"
     },
     {
       "name": "sync-apps",
-      "title": "更新应用索引",
-      "description": "定时检查新增应用。手动更新先预览，本机完整清单可在 Zhapp 搜「待识别」查看。",
+      "title": "Update App Index",
+      "description": "Refresh app metadata locally and preview optional AI classification.",
       "mode": "no-view",
       "interval": "1m",
       "keywords": [
@@ -43,34 +45,10 @@
         "更新索引",
         "刷新应用",
         "sync apps",
-        "refresh apps"
-      ]
-    },
-    {
-      "name": "configure",
-      "title": "Zhset",
-      "description": "填写当前识别服务的接口、密钥和模型。按 ⌘ U 打开识别服务与更新设置。",
-      "mode": "view",
-      "keywords": [
-        "zhset",
-        "识别与更新设置",
-        "插件设置",
-        "更新时间",
-        "自动刷新",
-        "索引设置"
-      ]
-    },
-    {
-      "name": "model-settings",
-      "title": "Zhmodel 模型参数",
-      "description": "与 Zhset 共用表单。识别服务为自定义 AI 时可填写接口地址、密钥和模型。",
-      "mode": "view",
-      "keywords": [
-        "zhmodel",
-        "接口地址",
-        "API Key",
-        "模型参数"
-      ]
+        "refresh apps",
+        "更新应用索引"
+      ],
+      "subtitle": "Chinese App Finder"
     }
   ],
   "scripts": {
@@ -81,7 +59,8 @@
     "format": "prettier --write src tests package.json tsconfig.json",
     "bundle": "ray bundle",
     "install:raycast": "ray build -e dist",
-    "package": "npm run check && npm test && npm run build && node scripts/package.mjs"
+    "package": "npm run build && npm run check && npm test && node scripts/package.mjs",
+    "store:sync": "node scripts/store-sync.mjs"
   },
   "dependencies": {
     "@raycast/api": "^2.16.2",
@@ -108,7 +87,7 @@
       "type": "dropdown",
       "title": "识别服务",
       "default": "raycast",
-      "description": "选择用于识别未分类应用的 AI 服务。选自定义 AI 或 Ollama 后，运行 zhset 填写接口和密钥。",
+      "description": "手动识别前会提示确认。选择本地词库可停用 AI。",
       "required": false,
       "data": [
         {
@@ -141,8 +120,9 @@
       "name": "apiKey",
       "type": "password",
       "title": "API Key（自定义 AI）",
-      "description": "仅识别服务为自定义 AI 时使用。留空则沿用 zhset 中已保存的密钥。",
-      "required": false
+      "description": "仅用于自定义 AI。更换服务地址时请同时更换或清空密钥。",
+      "required": false,
+      "placeholder": "Enter API Key"
     },
     {
       "name": "model",
@@ -157,7 +137,7 @@
       "type": "checkbox",
       "title": "自动更新",
       "label": "定期更新应用索引",
-      "description": "识别服务请在上面的下拉框选择，接口与密钥在 zhset 填写。定时检查需要启用「更新应用索引」的 Background Refresh。",
+      "description": "启用 Update App Index 的 Background Refresh 后生效。",
       "required": false,
       "default": true
     },
@@ -177,7 +157,7 @@
       "label": "将新增且未分类的应用名交给所选 AI",
       "description": "自动更新时识别所有符合条件的新应用，可能消耗额度。关闭后手动 zhup 仍会预览确认。本地词库不调用 AI。",
       "required": false,
-      "default": true
+      "default": false
     }
   ]
 }

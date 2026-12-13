@@ -8,6 +8,7 @@ import {
   environment,
   openExtensionPreferences,
   Icon,
+  Keyboard,
   List,
   showToast,
   Toast,
@@ -23,7 +24,7 @@ import { preferences } from "./preferences";
 import { candidates, defaults } from "./settings";
 import { MappingEditor, MappingList } from "./mapping-editor";
 import { lookup, Mapping, readMappings, matchesTarget } from "./mappings";
-import ModelSettings from "./model-settings";
+
 import { indexRow, search, Row, recent } from "./search";
 import { canShare, isPrivate, publicName, setPrivate } from "./privacy";
 import { clearIndex, load, isUpdating } from "./storage";
@@ -229,7 +230,7 @@ export default function FindApps() {
   useEffect(() => {
     void reload().catch(() => {
       setSettings({ ...defaults, recognition: "offline" });
-      setWarning("设置读取失败，请运行 zhset");
+      setWarning("设置读取失败，请检查扩展设置");
     });
   }, [reload]);
   useEffect(() => {
@@ -323,7 +324,7 @@ export default function FindApps() {
       <Action
         title="刷新应用索引"
         icon={Icon.ArrowClockwise}
-        shortcut={{ modifiers: ["cmd"], key: "r" }}
+        shortcut={Keyboard.Shortcut.Common.Refresh}
         onAction={() => run(true)}
       />
       {config.engine && (
@@ -333,13 +334,8 @@ export default function FindApps() {
           onAction={() => recognize()}
         />
       )}
-      <Action.Push
-        title="识别服务与模型设置"
-        icon={Icon.Gear}
-        target={<ModelSettings onSaved={reload} />}
-      />
       <Action
-        title="自动更新与后台识别设置"
+        title="识别服务与更新设置"
         icon={Icon.Gear}
         onAction={openExtensionPreferences}
       />
@@ -427,12 +423,8 @@ export default function FindApps() {
           icon={Icon.Gear}
           actions={
             <ActionPanel>
-              <Action.Push
-                title="打开识别服务设置"
-                target={<ModelSettings onSaved={reload} />}
-              />
               <Action
-                title="自动更新与后台识别设置"
+                title="识别服务与更新设置"
                 onAction={openExtensionPreferences}
               />
               {manage}
