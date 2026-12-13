@@ -78,6 +78,12 @@ export function merge(old: Cached[], apps: App[]): Cached[] {
     };
     return {
       ...enriched,
+      // A list refresh checks paths only. It must not mark changed metadata as read.
+      metadataStamp: Object.hasOwn(app, "metadataStamp")
+        ? app.metadataStamp
+        : same
+          ? previous.metadataStamp
+          : undefined,
       bundleId: app.bundleId || (same ? previous.bundleId : undefined),
       source: cached?.source || "",
       info: cached?.source ? cached.info : defaultInfo(enriched),
@@ -93,7 +99,7 @@ export function merge(old: Cached[], apps: App[]): Cached[] {
 
 type Options = {
   dir: string;
-  discover: () => Promise<App[]>;
+  discover: (previous: Cached[]) => Promise<App[] | null>;
   engine?: Engine;
   // Only files and names shown to the user in the confirmation dialog.
   approved?: ReadonlyMap<string, string>;
@@ -137,7 +143,11 @@ export async function synchronize({
   };
   try {
     const old = load(dir);
-    const apps = await discover();
+    const apps = await discover(old.rows);
+    if (apps === null) {
+      if (engine || apply) throw Error("刷新操作需要完整的应用列表");
+      return { ...old, busy: false, generated: 0 };
+    }
     if (!apps.length && old.rows.length)
       throw Error("未能读取应用，保留上次索引");
     const rows = merge(old.rows, apps);

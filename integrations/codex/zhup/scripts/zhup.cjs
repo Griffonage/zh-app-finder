@@ -81,7 +81,7 @@ var excluded = /(?:\.app\/|\/(?:\.Trash|\.Trashes|\.Trash-\d+|AppTranslocation|B
 function visible(path) {
   return (0, import_node_path2.isAbsolute)(path) && /\.app$/i.test(path) && !excluded.test(path) && !path.includes("/../") && !path.includes("\0") && !(0, import_node_path2.basename)(path).startsWith(".");
 }
-async function scan(registered, locations = roots) {
+async function scan(registered, locations = roots, stamps) {
   const paths = /* @__PURE__ */ new Map();
   async function walk(path, depth = 0) {
     if (/\.app$/i.test(path)) {
@@ -118,8 +118,15 @@ async function scan(registered, locations = roots) {
       list.slice(i, i + 24).map(async (app) => {
         try {
           const canonical = await (0, import_promises2.realpath)(app.path);
-          if (!visible(canonical) || !(await (0, import_promises2.stat)((0, import_node_path2.join)(canonical, "Contents", "Info.plist"))).isFile())
-            return;
+          if (!visible(canonical)) return;
+          const file = await (0, import_promises2.stat)((0, import_node_path2.join)(canonical, "Contents", "Info.plist"));
+          if (!file.isFile()) return;
+          stamps?.set(
+            app.path,
+            [file.dev, file.ino, file.size, file.mtimeMs, file.ctimeMs].join(
+              ":"
+            )
+          );
           return { canonical, app };
         } catch {
           return;
@@ -416,7 +423,7 @@ async function readMetadata(app) {
     if (id) app.bundleId = id;
     const category = clean2(info2?.LSApplicationCategoryType);
     if (category) app.systemCategory = category;
-    if (han2(app.localizedName)) return;
+    if (han2(app.localizedName)) return !!info2;
     for (const locale of [
       "zh-Hans",
       "zh_CN",
@@ -432,12 +439,14 @@ async function readMetadata(app) {
       const label2 = [labels?.CFBundleDisplayName, labels?.CFBundleName].map(clean2).find(han2);
       if (label2) {
         app.localizedName = label2;
-        return;
+        return !!info2;
       }
     }
     const label = [info2?.CFBundleDisplayName, info2?.CFBundleName].map(clean2).find(han2);
     if (label) app.localizedName = label;
+    return !!info2;
   } catch {
+    return false;
   }
 }
 async function spotlight() {
@@ -461,10 +470,39 @@ async function spotlight() {
     return [];
   }
 }
-async function discoverLocal(old) {
-  const apps = await scan([...await spotlight(), ...old]);
-  for (let i = 0; i < apps.length; i += 8) {
-    await Promise.all(apps.slice(i, i + 8).map(readMetadata));
+async function discoverLocal(previous, registered = [], incremental = false) {
+  return scanMetadata(
+    previous,
+    [...await spotlight(), ...registered],
+    incremental
+  );
+}
+async function scanMetadata(previous, registered, incremental, locations, read = readMetadata) {
+  const stamps = /* @__PURE__ */ new Map();
+  const known = previous.map(({ path, name }) => ({ path, name }));
+  const apps = await scan([...known, ...registered], locations, stamps);
+  const byPath = new Map(previous.map((app) => [app.path, app]));
+  const changed = [];
+  for (const app of apps) {
+    const old = byPath.get(app.path);
+    const stamp = stamps.get(app.path);
+    if (incremental && stamp && old?.metadataStamp === stamp && app.name === old.name && (!app.bundleId || app.bundleId === old.bundleId) && (!han2(app.localizedName) || app.localizedName === old.localizedName)) {
+      app.bundleId = old.bundleId;
+      app.systemCategory = old.systemCategory;
+      app.localizedName = old.localizedName;
+      app.metadataStamp = stamp;
+    } else {
+      changed.push(app);
+    }
+  }
+  if (incremental && previous.length && !changed.length && apps.length === previous.length)
+    return null;
+  for (let i = 0; i < changed.length; i += 8) {
+    await Promise.all(
+      changed.slice(i, i + 8).map(async (app) => {
+        app.metadataStamp = await read(app) ? stamps.get(app.path) : void 0;
+      })
+    );
   }
   return apps;
 }
@@ -511,6 +549,8 @@ function merge(old, apps) {
     };
     return {
       ...enriched,
+      // A list refresh checks paths only. It must not mark changed metadata as read.
+      metadataStamp: Object.hasOwn(app, "metadataStamp") ? app.metadataStamp : same ? previous.metadataStamp : void 0,
       bundleId: app.bundleId || (same ? previous.bundleId : void 0),
       source: cached?.source || "",
       info: cached?.source ? cached.info : defaultInfo(enriched),
@@ -565,7 +605,11 @@ async function synchronize({
     };
     var commit = commit2;
     const old = load(dir);
-    const apps = await discover();
+    const apps = await discover(old.rows);
+    if (apps === null) {
+      if (engine || apply) throw Error("刷新操作需要完整的应用列表");
+      return { ...old, busy: false, generated: 0 };
+    }
     if (!apps.length && old.rows.length)
       throw Error("未能读取应用，保留上次索引");
     const rows = merge(old.rows, apps);
@@ -645,7 +689,7 @@ async function runAgent({ dir, mode, input, discover }) {
     dir,
     // Keep apps registered outside the standard directories. Re-check on disk
     // under the same lock that protects Raycast's cache.
-    discover: discover ?? (async () => discoverLocal(load(dir).rows)),
+    discover: discover ?? ((previous) => discoverLocal(previous)),
     apply(rows) {
       if (mode === "apply") {
         if (!input || !(0, import_node_fs4.existsSync)(ticketPath)) throw Error("no batch");
@@ -906,7 +950,7 @@ async function main() {
   }
   if (mode === "setup") {
     const bundle = (0, import_node_fs6.readFileSync)((0, import_node_path8.join)(__dirname, "../assets/zh-app-finder.zip"));
-    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "8b3af5b2cb170db6ea552ff4ade1b09a23303d51429dcb2714477849470c1239")
+    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "0c7c034bcf7306db699abac00d43321b7544c17d9345c26fdf79c754779adcd6")
       throw Error("archive");
     const skill = process.argv[3] ? installSkill(home, (0, import_node_path8.join)(__dirname, ".."), process.argv[3]) : "in-place";
     if (!raycastAvailable(home)) {
@@ -914,8 +958,8 @@ async function main() {
       process.exitCode = 2;
       return;
     }
-    const status = installExtension(root, bundle, "8b3af5b2cb170db6ea552ff4ade1b09a23303d51429dcb2714477849470c1239");
-    installExtension(root, bundle, "8b3af5b2cb170db6ea552ff4ade1b09a23303d51429dcb2714477849470c1239", "zhup-source");
+    const status = installExtension(root, bundle, "0c7c034bcf7306db699abac00d43321b7544c17d9345c26fdf79c754779adcd6");
+    installExtension(root, bundle, "0c7c034bcf7306db699abac00d43321b7544c17d9345c26fdf79c754779adcd6", "zhup-source");
     const counts = await runAgent({ dir, mode: "sync" });
     const rows = load(dir).rows;
     if (!rows.length || !counts || !("indexed" in counts) || counts.indexed !== rows.length)

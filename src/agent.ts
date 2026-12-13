@@ -12,7 +12,7 @@ import { parseReply } from "./model";
 import { canShare, hash, publicName } from "./privacy";
 import type { App } from "./scan";
 import { discoverLocal } from "./mac-apps";
-import { Cached, load, synchronize } from "./storage";
+import { Cached, synchronize } from "./storage";
 
 const leaseFile = "zhup-pending.json";
 const recent = (r: Cached) =>
@@ -45,7 +45,7 @@ export async function runAgent({ dir, mode, input, discover }: Params) {
     dir,
     // Keep apps registered outside the standard directories. Re-check on disk
     // under the same lock that protects Raycast's cache.
-    discover: discover ?? (async () => discoverLocal(load(dir).rows)),
+    discover: discover ?? ((previous) => discoverLocal(previous)),
     apply(rows) {
       if (mode === "apply") {
         if (!input || !existsSync(ticketPath)) throw Error("no batch");

@@ -1,7 +1,7 @@
 import { AI, environment, getApplications, confirmAlert } from "@raycast/api";
 import { makeEngine } from "./model";
 import { scan } from "./scan";
-import { load, synchronize } from "./storage";
+import { synchronize } from "./storage";
 import { Options, defaults, names, candidates } from "./settings";
 import { discoverLocal } from "./mac-apps";
 
@@ -37,16 +37,18 @@ type RefreshOptions = Omit<
   Parameters<typeof synchronize>[0],
   "dir" | "discover"
 >;
-export function refresh(options: RefreshOptions = {}, metadata = false) {
+export function refresh(
+  options: RefreshOptions = {},
+  mode: "paths" | "full" | "incremental" = "paths",
+) {
   const dir = environment.supportPath;
   return synchronize({
     ...options,
     dir,
-    discover: async () => {
+    discover: async (previous) => {
       const registered = await getApplications().catch(() => []);
-      const previous = load(dir).rows;
-      if (!metadata) return scan([...previous, ...registered]);
-      return discoverLocal([...previous, ...registered]);
+      if (mode === "paths") return scan([...previous, ...registered]);
+      return discoverLocal(previous, registered, mode === "incremental");
     },
   });
 }
@@ -87,7 +89,7 @@ export async function updateIndex(
 ) {
   const dir = environment.supportPath;
   const config = configuration(settings);
-  const local = await refresh({ update }, true);
+  const local = await refresh({ update }, manual ? "full" : "incremental");
   const result = (state: string, message: string, generated = 0) => ({
     state,
     message,

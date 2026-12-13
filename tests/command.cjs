@@ -72,8 +72,10 @@ vm.runInNewContext(text, {
     if (x === "@raycast/api") return provider;
     if (x === "./mac-apps")
       return {
-        discoverLocal: async () => {
+        discoverLocal: async (previous, registered, incremental) => {
+          assert.equal(incremental, provider.environment.launchType === "back");
           scans++;
+          if (incremental && previous.length === registered.length) return null;
           return apps;
         },
       };
@@ -136,6 +138,22 @@ const run = () => m.exports.default({});
     ).rows;
     assert.equal(snap.find((x) => x.name === "Before").source, "");
     assert.equal(snap.find((x) => x.name === "After").source, "Raycast AI");
+    // An unchanged index may still contain an eligible AI retry.
+    const indexPath = path.join(fake, "apps-v1.json");
+    const retryData = JSON.parse(fs.readFileSync(indexPath));
+    const afterRow = retryData.rows.find((r) => r.name === "After");
+    afterRow.source = "";
+    afterRow.retry = Date.now() + 3600000;
+    fs.writeFileSync(indexPath, JSON.stringify(retryData));
+    stored["last-scan"] = 0;
+    await run();
+    assert.equal(asks, 2);
+    afterRow.retry = Date.now() - 1;
+    fs.writeFileSync(indexPath, JSON.stringify(retryData));
+    stored["last-scan"] = 0;
+    await run();
+    assert.equal(asks, 3);
+    assert.equal(prompts.length, 2);
     const addMany = (prefix, n) => {
       for (let i = 0; i < n; i++)
         apps.push({

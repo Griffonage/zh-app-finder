@@ -11,7 +11,7 @@
 ## 复制这一行，发给 Mac 上的 Codex 或 Claude Code 或 WorkBuddy
 
 ```text
-请按 https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.6.0/INSTALL.md 一键安装中文找应用。
+请按 https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.6.1/INSTALL.md 一键安装中文找应用。
 ```
 
 ## 三步打开应用
@@ -68,7 +68,7 @@
 <summary>下载、安装或刷新遇到问题</summary>
 
 - 一键安装会自动补齐 Raycast 和 Node.js。请使用能在 Mac 上执行命令的本地助手。首次启动请完成系统引导，看到 **Run Command** 时确认启用定时任务。
-- GitHub 不通时，把上面指令中的链接换成 [Gitee 安装说明](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.6.0/INSTALL.gitee.md)。助手会按说明核对安装包的 SHA256。
+- GitHub 不通时，把上面指令中的链接换成 [Gitee 安装说明](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.6.1/INSTALL.gitee.md)。助手会按说明核对安装包的 SHA256。
 - 助手没找到技能时，新开对话或重启客户端，在 Codex 输入 `$zhup`，在 Claude Code 输入 `/zhup`。
 - 若 Raycast 没显示命令，打开 Raycast 后让助手「重新安装中文找应用并离线建索引」。仍未出现时，运行 **Import Extension**，按 ⇧⌘G 输入 `~/.config/raycast/zhup-source/zh-app-finder` 选择该文件夹，或使用下面的手动安装方式。
 - 仅想安装技能、不扫描时，请明确要求助手只将解压后的 `zhup` 目录放进当前客户端的技能目录，不运行 setup。
@@ -77,7 +77,7 @@
 
 ## 只用 Raycast · 手动安装插件
 
-1. 下载 **[zh-app-finder.zip](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.6.0/release/zh-app-finder.zip)**（[Gitee 备用](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.6.0/release/zh-app-finder.zip)）并解压。
+1. 下载 **[zh-app-finder.zip](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.6.1/release/zh-app-finder.zip)**（[Gitee 备用](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.6.1/release/zh-app-finder.zip)）并解压。
 2. 在 Mac 的 [Raycast](https://www.raycast.com/) 里搜 **Import Extension**，选择解压后的 **zh-app-finder** 文件夹。返回主搜索，运行 **zhapp**，试试搜「计算器」。
 
 插件已编译，无需终端、Node.js 或 API Key。请用上面的发行包。仓库的 Download ZIP 只提供源码。手动导入后运行一次 `zhup`，在 Raycast 中激活背景刷新。

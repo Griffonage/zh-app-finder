@@ -11,7 +11,7 @@
 ## Paste this line into Codex or Claude Code or WorkBuddy on your Mac
 
 ```text
-Install Chinese App Finder following https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.6.0/INSTALL.md
+Install Chinese App Finder following https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.6.1/INSTALL.md
 ```
 
 ## Launch an app in three steps
@@ -68,7 +68,7 @@ Ordinary `zhup` reports only provider, status and counts to the assistant. The t
 <summary>Setup and refresh troubleshooting</summary>
 
 - Use a local assistant with command access. Setup installs missing Raycast and Node.js. Complete any first-run prompts and choose **Run Command** to activate scheduled updates.
-- If GitHub is unavailable, substitute the [Gitee setup link](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.6.0/INSTALL.gitee.md) in the prompt. The instructions include the archive checksum.
+- If GitHub is unavailable, substitute the [Gitee setup link](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.6.1/INSTALL.gitee.md) in the prompt. The instructions include the archive checksum.
 - If the skill is missing, start a new conversation or restart the host. Specify `$zhup` in Codex or `/zhup` in Claude Code.
 - If commands are missing, open Raycast and ask for full setup again. As a fallback, run **Import Extension**, press ⇧⌘G and select `~/.config/raycast/zhup-source/zh-app-finder`, or follow the manual steps below.
 - For a skill-only install, explicitly request copying the extracted zhup directory to the host's skills folder without running setup or scanning apps.
@@ -77,7 +77,7 @@ Ordinary `zhup` reports only provider, status and counts to the assistant. The t
 
 ## Manual install for Raycast only
 
-1. Download and unzip **[zh-app-finder.zip](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.6.0/release/zh-app-finder.zip)** ([Gitee mirror](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.6.0/release/zh-app-finder.zip)).
+1. Download and unzip **[zh-app-finder.zip](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.6.1/release/zh-app-finder.zip)** ([Gitee mirror](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.6.1/release/zh-app-finder.zip)).
 2. In [Raycast for Mac](https://www.raycast.com/), run **Import Extension** and select the extracted **zh-app-finder** folder. Return to the main search, run **zhapp** and try `计算器` for Calculator.
 
 The prebuilt extension requires no terminal, Node.js or API key. Use the file above. The repository’s Download ZIP contains source code. After manual import run `zhup` once to activate background checks.

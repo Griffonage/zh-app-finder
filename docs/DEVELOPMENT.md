@@ -59,6 +59,10 @@ The scheduled command checks the clock every minute and only scans when due. Pre
 
 只在根目录的 `package.json` 和 `src/` 修改插件名称、命令、偏好与运行时代码。商店说明和更新记录位于 `store/`。运行 `npm run store:sync` 生成 `work/store/zh-app-finder/`，检查该目录的 Git 差异后再单独执行商店发布。同步不会提交审核，也不会改动商店截图。GitHub 和 Gitee 的 ZIP 与商店版共用运行时代码。
 
+## 后台增量检查 · Incremental refresh
+
+定时任务到期时，仍检查 Raycast 注册列表、常用目录、Spotlight 应用路径和各应用的 Info.plist 文件状态。第一次检查会建立文件标记，之后只对新增、移动、标记变化或上次解析失败的应用调用 plutil。普通列表扫描不会提前更新标记。应用清单与标记均未变化时跳过索引写入，已启用的后台识别仍会检查到期的重试任务。手动 ⌘ R 或 zhup 会完整读取应用资料，可用于仅本地化资源变化的情况。自定义映射独立保存。
+
 ## 维护镜像 · Mirroring
 
 发布新版本前，按需更新 package.json 和锁文件中的版本号，重新运行打包命令，检查差异并提交源码、文档、ZIP 与校验值。两个远端均以 main 为主分支。以下推送命令供已配置 origin 和 gitee 且有写权限的维护者使用。
