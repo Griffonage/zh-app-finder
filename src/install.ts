@@ -19,9 +19,11 @@ export function hasExtension(ext: string) {
     const pkg = JSON.parse(readFileSync(join(ext, "package.json"), "utf8"));
     return (
       pkg.name === extensionName &&
-      pkg.preferences?.some(
-        (p: { name: string }) => p.name === "recognition",
-      ) &&
+      ((pkg.commands?.some((p: { name: string }) => p.name === "configure") &&
+        lstatSync(join(ext, "configure.js")).isFile()) ||
+        pkg.preferences?.some(
+          (p: { name: string }) => p.name === "recognition",
+        )) &&
       ["sync-apps.js", "find-apps.js"].every((f) =>
         lstatSync(join(ext, f)).isFile(),
       )
@@ -73,9 +75,14 @@ export function installExtension(
     });
     const stage = join(work, extensionName);
     if (!hasExtension(stage)) throw Error("invalid extension");
-    const signatures = files.map((f) => checksum(readFileSync(join(stage, f))));
+    const payload = existsSync(join(stage, "configure.js"))
+      ? [...files, "configure.js"]
+      : files;
+    const signatures = payload.map((f) =>
+      checksum(readFileSync(join(stage, f))),
+    );
     const matches = () =>
-      files.every(
+      payload.every(
         (f, i) =>
           info(join(target, f))?.isFile() &&
           checksum(readFileSync(join(target, f))) === signatures[i],

@@ -8,12 +8,14 @@ import {
   environment,
   Icon,
   List,
-  openExtensionPreferences,
   showToast,
   Toast,
 } from "@raycast/api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { configuration, refresh } from "./runtime";
+import { configuration, refresh, updateIndex } from "./runtime";
+import { preferences } from "./preferences";
+import { defaults } from "./settings";
+import Configure from "./configure";
 import { indexRow, search, Row, recent } from "./search";
 import { canShare, isPrivate, publicName, setPrivate } from "./privacy";
 import { clearIndex, load, isUpdating } from "./storage";
@@ -103,7 +105,12 @@ function Filters({
 }
 
 export default function FindApps() {
-  const [config] = useState(configuration);
+  const [settings, setSettings] = useState<typeof defaults>();
+  const config = useMemo(() => configuration(settings), [settings]);
+  const reload = useCallback(async () => {
+    setSettings(await preferences());
+    setWarning(undefined);
+  }, []);
   const [rows, setRows] = useState<Row[]>(
     () => load(environment.supportPath).rows,
   );
@@ -132,6 +139,27 @@ export default function FindApps() {
       setBusy(true);
       setWarning(undefined);
       try {
+        if (manual && !approved) {
+          const current = await preferences();
+          setSettings(current);
+          const result = await updateIndex(current, true, (next, n) => {
+            if (active.current) {
+              setRows(next);
+              setPending(n);
+            }
+          });
+          if (active.current) {
+            const failed = ["busy", "unavailable", "partial"].includes(
+              result.state,
+            );
+            if (failed) setWarning(result.message);
+            await showToast({
+              style: failed ? Toast.Style.Failure : Toast.Style.Success,
+              title: result.message,
+            });
+          }
+          return;
+        }
         const res = await refresh({
           engine: approved ? config.engine : undefined,
           approved,
@@ -191,12 +219,18 @@ export default function FindApps() {
     [config],
   );
   useEffect(() => {
+    void reload().catch(() => {
+      setSettings({ ...defaults, recognition: "offline" });
+      setWarning("设置读取失败，请运行 zhset");
+    });
+  }, [reload]);
+  useEffect(() => {
     active.current = true;
-    void run();
+    if (settings) void run();
     return () => {
       active.current = false;
     };
-  }, [run]);
+  }, [run, settings]);
   const items = useMemo(
     () =>
       rows.map((row) => {
@@ -279,10 +313,10 @@ export default function FindApps() {
           onAction={() => recognize()}
         />
       )}
-      <Action
-        title="配置 AI 服务"
+      <Action.Push
+        title="识别与更新设置"
         icon={Icon.Gear}
-        onAction={openExtensionPreferences}
+        target={<Configure onSaved={reload} />}
       />
       <Action
         title="清除本地索引"

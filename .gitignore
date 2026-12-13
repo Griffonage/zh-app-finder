@@ -15,3 +15,4 @@ private-apps.json*
 zhup-pending.json*
 apps-v*.json.*
 release/zhup/
+zhup-result.json*

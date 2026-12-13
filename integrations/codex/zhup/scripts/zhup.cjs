@@ -1,33 +1,79 @@
 "use strict";
 
 // scripts/agent-entry.ts
-var import_node_crypto5 = require("node:crypto");
+var import_node_crypto6 = require("node:crypto");
 var import_node_os3 = require("node:os");
-var import_node_path7 = require("node:path");
-var import_node_fs5 = require("node:fs");
+var import_node_path8 = require("node:path");
+var import_node_fs6 = require("node:fs");
+
+// src/bridge.ts
+var import_node_child_process = require("node:child_process");
+var import_node_crypto = require("node:crypto");
+var import_node_path = require("node:path");
+var import_node_fs = require("node:fs");
+var import_promises = require("node:timers/promises");
+function receipt(raw, request) {
+  const data2 = JSON.parse(raw);
+  if (data2.request !== request || !["offline", "custom", "raycast", "ollama"].includes(data2.provider) || ![
+    "busy",
+    "local",
+    "unavailable",
+    "cached",
+    "cancelled",
+    "partial",
+    "recognized"
+  ].includes(data2.state) || !Number.isSafeInteger(data2.indexed) || data2.indexed < 0 || !Number.isSafeInteger(data2.generated) || data2.generated < 0 || data2.generated > 8)
+    return;
+  const { state, provider, indexed, generated } = data2;
+  return { state, provider, indexed, generated };
+}
+function requestRefresh(context) {
+  const url = "raycast://extensions/griffonage/zh-app-finder/sync-apps?context=" + encodeURIComponent(JSON.stringify(context));
+  (0, import_node_child_process.execFileSync)("/usr/bin/open", ["-b", "com.raycast.macos", url], {
+    stdio: "ignore",
+    timeout: 1e4
+  });
+}
+async function raycastRefresh(dir) {
+  const request = (0, import_node_crypto.randomUUID)();
+  requestRefresh({ request });
+  const deadline = Date.now() + 12e4;
+  while (Date.now() < deadline) {
+    await (0, import_promises.setTimeout)(500);
+    try {
+      const result = receipt(
+        (0, import_node_fs.readFileSync)((0, import_node_path.join)(dir, "zhup-result.json"), "utf8"),
+        request
+      );
+      if (result) return result;
+    } catch {
+    }
+  }
+  throw Error("unconfirmed");
+}
 
 // src/agent.ts
-var import_node_crypto3 = require("node:crypto");
-var import_node_fs3 = require("node:fs");
-var import_node_path5 = require("node:path");
+var import_node_crypto4 = require("node:crypto");
+var import_node_fs4 = require("node:fs");
+var import_node_path6 = require("node:path");
 
 // src/scan.ts
 var import_node_os = require("node:os");
-var import_promises = require("node:fs/promises");
-var import_node_path = require("node:path");
+var import_promises2 = require("node:fs/promises");
+var import_node_path2 = require("node:path");
 var roots = [
   "/Applications",
-  (0, import_node_path.join)((0, import_node_os.homedir)(), "Applications"),
+  (0, import_node_path2.join)((0, import_node_os.homedir)(), "Applications"),
   "/System/Applications",
   "/System/Library/CoreServices/Applications",
   "/System/Library/CoreServices/Finder.app"
 ];
 function stem(path) {
-  return (0, import_node_path.basename)(path).replace(/\.app$/i, "").normalize("NFC");
+  return (0, import_node_path2.basename)(path).replace(/\.app$/i, "").normalize("NFC");
 }
 var excluded = /(?:\.app\/|\/(?:\.Trash|\.Trashes|\.Trash-\d+|AppTranslocation|Backups\.backupdb)\/|^\/Volumes\/[^/]+\/\.background\/)/i;
 function visible(path) {
-  return (0, import_node_path.isAbsolute)(path) && /\.app$/i.test(path) && !excluded.test(path) && !path.includes("/../") && !path.includes("\0") && !(0, import_node_path.basename)(path).startsWith(".");
+  return (0, import_node_path2.isAbsolute)(path) && /\.app$/i.test(path) && !excluded.test(path) && !path.includes("/../") && !path.includes("\0") && !(0, import_node_path2.basename)(path).startsWith(".");
 }
 async function scan(registered, locations = roots) {
   const paths = /* @__PURE__ */ new Map();
@@ -37,14 +83,14 @@ async function scan(registered, locations = roots) {
       return;
     }
     if (depth > 10) return;
-    const files2 = await (0, import_promises.readdir)(path, { withFileTypes: true }).catch(() => []);
+    const files2 = await (0, import_promises2.readdir)(path, { withFileTypes: true }).catch(() => []);
     for (const f of files2) {
       if (f.name.startsWith(".") || /\.(?:framework|bundle|plugin|xcodeproj|pkg|kext|photoslibrary|dSYM)$/i.test(
         f.name
       ) || f.name === "node_modules")
         continue;
       if (f.isDirectory() || f.isSymbolicLink() && /\.app$/i.test(f.name))
-        await walk((0, import_node_path.join)(path, f.name), depth + 1);
+        await walk((0, import_node_path2.join)(path, f.name), depth + 1);
     }
   }
   await Promise.all(locations.map((p) => walk(p)));
@@ -65,8 +111,8 @@ async function scan(registered, locations = roots) {
     const checked = await Promise.all(
       list.slice(i, i + 24).map(async (app) => {
         try {
-          const canonical = await (0, import_promises.realpath)(app.path);
-          if (!visible(canonical) || !(await (0, import_promises.stat)((0, import_node_path.join)(canonical, "Contents", "Info.plist"))).isFile())
+          const canonical = await (0, import_promises2.realpath)(app.path);
+          if (!visible(canonical) || !(await (0, import_promises2.stat)((0, import_node_path2.join)(canonical, "Contents", "Info.plist"))).isFile())
             return;
           return { canonical, app };
         } catch {
@@ -239,15 +285,15 @@ function defaultInfo(app) {
 }
 
 // src/privacy.ts
-var import_node_crypto = require("node:crypto");
-var import_node_fs = require("node:fs");
-var import_node_path2 = require("node:path");
-var hash = (value) => (0, import_node_crypto.createHash)("sha256").update(value).digest("hex");
+var import_node_crypto2 = require("node:crypto");
+var import_node_fs2 = require("node:fs");
+var import_node_path3 = require("node:path");
+var hash = (value) => (0, import_node_crypto2.createHash)("sha256").update(value).digest("hex");
 var key = (app) => hash(stem(app.path).normalize("NFKC").toLowerCase());
-var prefs = (dir) => (0, import_node_path2.join)(dir, "private-apps.json");
+var prefs = (dir) => (0, import_node_path3.join)(dir, "private-apps.json");
 function privacyList(dir) {
-  if (!(0, import_node_fs.existsSync)(prefs(dir))) return /* @__PURE__ */ new Set();
-  const raw = JSON.parse((0, import_node_fs.readFileSync)(prefs(dir), "utf8"));
+  if (!(0, import_node_fs2.existsSync)(prefs(dir))) return /* @__PURE__ */ new Set();
+  const raw = JSON.parse((0, import_node_fs2.readFileSync)(prefs(dir), "utf8"));
   if (!Array.isArray(raw) || !raw.every((s) => typeof s === "string" && /^[a-f0-9]{64}$/.test(s)))
     throw new Error("隐私设置无法读取，已暂停识别");
   return new Set(raw);
@@ -332,19 +378,19 @@ function parseReply(text, count) {
 }
 
 // src/mac-apps.ts
-var import_node_child_process = require("node:child_process");
+var import_node_child_process2 = require("node:child_process");
 var import_node_util = require("node:util");
 var import_node_os2 = require("node:os");
-var import_node_path3 = require("node:path");
-var import_promises2 = require("node:fs/promises");
-var run = (0, import_node_util.promisify)(import_node_child_process.execFile);
+var import_node_path4 = require("node:path");
+var import_promises3 = require("node:fs/promises");
+var run = (0, import_node_util.promisify)(import_node_child_process2.execFile);
 var han2 = (s) => !!s && new RegExp("\\p{Script=Han}", "u").test(s);
 var clean2 = (s) => typeof s === "string" && s.length < 180 && !/[\p{Cc}\p{Cf}<>/]/u.test(s) ? s.trim() : void 0;
 async function plist(root, rel) {
   try {
-    const path = (0, import_node_path3.join)(root, rel);
-    const st = await (0, import_promises2.lstat)(path);
-    if (!st.isFile() || st.size > 4e6 || !(await (0, import_promises2.realpath)(path)).startsWith(root + "/"))
+    const path = (0, import_node_path4.join)(root, rel);
+    const st = await (0, import_promises3.lstat)(path);
+    if (!st.isFile() || st.size > 4e6 || !(await (0, import_promises3.realpath)(path)).startsWith(root + "/"))
       return;
     const { stdout } = await run(
       "/usr/bin/plutil",
@@ -358,7 +404,7 @@ async function plist(root, rel) {
 }
 async function readMetadata(app) {
   try {
-    const root = await (0, import_promises2.realpath)(app.path);
+    const root = await (0, import_promises3.realpath)(app.path);
     const info2 = await plist(root, "Contents/Info.plist");
     const id = clean2(info2?.CFBundleIdentifier);
     if (id) app.bundleId = id;
@@ -401,7 +447,7 @@ async function spotlight() {
       { encoding: "utf8", maxBuffer: 4e6, timeout: 5e3 }
     );
     return stdout.split("\0").filter(
-      (path) => visible(path) && path.startsWith((0, import_node_os2.homedir)() + "/") && !path.startsWith((0, import_node_path3.join)((0, import_node_os2.homedir)(), "Library") + "/") && !/\/(?:\.|node_modules\/|[^/]+\.(?:xcodeproj|xcarchive|photoslibrary)\/)/i.test(
+      (path) => visible(path) && path.startsWith((0, import_node_os2.homedir)() + "/") && !path.startsWith((0, import_node_path4.join)((0, import_node_os2.homedir)(), "Library") + "/") && !/\/(?:\.|node_modules\/|[^/]+\.(?:xcodeproj|xcarchive|photoslibrary)\/)/i.test(
         path.slice((0, import_node_os2.homedir)().length)
       )
     ).map((path) => ({ path, name: stem(path) }));
@@ -418,17 +464,17 @@ async function discoverLocal(old) {
 }
 
 // src/storage.ts
-var import_node_fs2 = require("node:fs");
-var import_node_path4 = require("node:path");
-var import_node_crypto2 = require("node:crypto");
-var pathFor = (dir) => (0, import_node_path4.join)(dir, "apps-v1.json");
+var import_node_fs3 = require("node:fs");
+var import_node_path5 = require("node:path");
+var import_node_crypto3 = require("node:crypto");
+var pathFor = (dir) => (0, import_node_path5.join)(dir, "apps-v1.json");
 function resolvedInfo(app, info2) {
   if (!info2) return defaultInfo(app);
   return info2.cat === "other" ? { ...info2, cat: defaultInfo(app).cat } : info2;
 }
 function load(dir) {
   try {
-    const data2 = JSON.parse((0, import_node_fs2.readFileSync)(pathFor(dir), "utf8"));
+    const data2 = JSON.parse((0, import_node_fs3.readFileSync)(pathFor(dir), "utf8"));
     if (!Array.isArray(data2.rows)) throw Error();
     return {
       rows: data2.rows.filter(
@@ -477,14 +523,14 @@ async function synchronize({
   target,
   update
 }) {
-  (0, import_node_fs2.mkdirSync)(dir, { recursive: true, mode: 448 });
-  const lock = (0, import_node_path4.join)(dir, "sync.lock"), token = (0, import_node_crypto2.randomUUID)();
+  (0, import_node_fs3.mkdirSync)(dir, { recursive: true, mode: 448 });
+  const lock = (0, import_node_path5.join)(dir, "sync.lock"), token = (0, import_node_crypto3.randomUUID)();
   try {
-    if (Date.now() - (0, import_node_fs2.statSync)(lock).mtimeMs > 12e4) (0, import_node_fs2.unlinkSync)(lock);
+    if (Date.now() - (0, import_node_fs3.statSync)(lock).mtimeMs > 12e4) (0, import_node_fs3.unlinkSync)(lock);
   } catch {
   }
   try {
-    (0, import_node_fs2.writeFileSync)(lock, token, { flag: "wx", mode: 384 });
+    (0, import_node_fs3.writeFileSync)(lock, token, { flag: "wx", mode: 384 });
   } catch (error) {
     if (error.code === "EEXIST")
       return { ...load(dir), busy: true, generated: 0 };
@@ -492,7 +538,7 @@ async function synchronize({
   }
   const owns = () => {
     try {
-      return (0, import_node_fs2.readFileSync)(lock, "utf8") === token;
+      return (0, import_node_fs3.readFileSync)(lock, "utf8") === token;
     } catch {
       return false;
     }
@@ -501,14 +547,14 @@ async function synchronize({
     let commit2 = function() {
       if (!owns()) throw Error("索引已由另一个任务更新");
       const tmp = pathFor(dir) + ".tmp";
-      if ((0, import_node_fs2.existsSync)(tmp)) (0, import_node_fs2.unlinkSync)(tmp);
-      (0, import_node_fs2.writeFileSync)(tmp, JSON.stringify({ rows, lastError }), {
+      if ((0, import_node_fs3.existsSync)(tmp)) (0, import_node_fs3.unlinkSync)(tmp);
+      (0, import_node_fs3.writeFileSync)(tmp, JSON.stringify({ rows, lastError }), {
         mode: 384,
         flag: "wx"
       });
-      (0, import_node_fs2.renameSync)(tmp, pathFor(dir));
+      (0, import_node_fs3.renameSync)(tmp, pathFor(dir));
       const now = /* @__PURE__ */ new Date();
-      (0, import_node_fs2.utimesSync)(lock, now, now);
+      (0, import_node_fs3.utimesSync)(lock, now, now);
       update?.([...rows], pending.length);
     };
     var commit = commit2;
@@ -570,7 +616,7 @@ async function synchronize({
     }
     return { rows, busy: false, generated, lastError };
   } finally {
-    if (owns()) (0, import_node_fs2.unlinkSync)(lock);
+    if (owns()) (0, import_node_fs3.unlinkSync)(lock);
   }
 }
 
@@ -583,7 +629,7 @@ async function runAgent({ dir, mode, input, discover }) {
   if (!["sync", "new", "unknown", "apply"].includes(mode))
     throw Error("invalid mode");
   let result;
-  const ticketPath = (0, import_node_path5.join)(dir, leaseFile);
+  const ticketPath = (0, import_node_path6.join)(dir, leaseFile);
   const response = await synchronize({
     dir,
     // Keep apps registered outside the standard directories. Re-check on disk
@@ -591,9 +637,9 @@ async function runAgent({ dir, mode, input, discover }) {
     discover: discover ?? (async () => discoverLocal(load(dir).rows)),
     apply(rows) {
       if (mode === "apply") {
-        if (!input || input.length > 32e3 || !(0, import_node_fs3.existsSync)(ticketPath))
+        if (!input || input.length > 32e3 || !(0, import_node_fs4.existsSync)(ticketPath))
           throw Error("no batch");
-        const active = JSON.parse((0, import_node_fs3.readFileSync)(ticketPath, "utf8"));
+        const active = JSON.parse((0, import_node_fs4.readFileSync)(ticketPath, "utf8"));
         const data2 = JSON.parse(input);
         if (!data2 || data2.batch !== active.batch || !(active.expires > Date.now()) || !Array.isArray(data2.items) || !data2.items.length || data2.items.length > 8)
           throw Error("invalid batch");
@@ -613,7 +659,7 @@ async function runAgent({ dir, mode, input, discover }) {
           r.source = "用户授权的 AI 助手";
           delete r.retry;
         }
-        (0, import_node_fs3.unlinkSync)(ticketPath);
+        (0, import_node_fs4.unlinkSync)(ticketPath);
         result = { updated: targets.length };
         return;
       }
@@ -632,15 +678,15 @@ async function runAgent({ dir, mode, input, discover }) {
         result = { apps: [] };
         return;
       }
-      const batch = (0, import_node_crypto3.randomUUID)();
+      const batch = (0, import_node_crypto4.randomUUID)();
       const ticket = {
         batch,
         expires: Date.now() + 15 * 6e4,
         ids: selected.map(fingerprint)
       };
-      const tmp = ticketPath + "." + (0, import_node_crypto3.randomUUID)();
-      (0, import_node_fs3.writeFileSync)(tmp, JSON.stringify(ticket), { flag: "wx", mode: 384 });
-      (0, import_node_fs3.renameSync)(tmp, ticketPath);
+      const tmp = ticketPath + "." + (0, import_node_crypto4.randomUUID)();
+      (0, import_node_fs4.writeFileSync)(tmp, JSON.stringify(ticket), { flag: "wx", mode: 384 });
+      (0, import_node_fs4.renameSync)(tmp, ticketPath);
       result = {
         batch,
         apps: selected.map((r, id) => ({ id, name: publicName(r) })),
@@ -653,25 +699,25 @@ async function runAgent({ dir, mode, input, discover }) {
 }
 
 // src/install.ts
-var import_node_crypto4 = require("node:crypto");
-var import_node_child_process2 = require("node:child_process");
-var import_node_fs4 = require("node:fs");
-var import_node_path6 = require("node:path");
-var import_promises3 = require("node:timers/promises");
+var import_node_crypto5 = require("node:crypto");
+var import_node_child_process3 = require("node:child_process");
+var import_node_fs5 = require("node:fs");
+var import_node_path7 = require("node:path");
+var import_promises4 = require("node:timers/promises");
 var extensionName = "zh-app-finder";
 function hasExtension(ext) {
   try {
-    const pkg = JSON.parse((0, import_node_fs4.readFileSync)((0, import_node_path6.join)(ext, "package.json"), "utf8"));
-    return pkg.name === extensionName && pkg.preferences?.some(
+    const pkg = JSON.parse((0, import_node_fs5.readFileSync)((0, import_node_path7.join)(ext, "package.json"), "utf8"));
+    return pkg.name === extensionName && (pkg.commands?.some((p) => p.name === "configure") && (0, import_node_fs5.lstatSync)((0, import_node_path7.join)(ext, "configure.js")).isFile() || pkg.preferences?.some(
       (p) => p.name === "recognition"
-    ) && ["sync-apps.js", "find-apps.js"].every(
-      (f) => (0, import_node_fs4.lstatSync)((0, import_node_path6.join)(ext, f)).isFile()
+    )) && ["sync-apps.js", "find-apps.js"].every(
+      (f) => (0, import_node_fs5.lstatSync)((0, import_node_path7.join)(ext, f)).isFile()
     );
   } catch {
     return false;
   }
 }
-var checksum = (b) => (0, import_node_crypto4.createHash)("sha256").update(b).digest("hex");
+var checksum = (b) => (0, import_node_crypto5.createHash)("sha256").update(b).digest("hex");
 var files = [
   "package.json",
   "plugin.json",
@@ -681,68 +727,71 @@ var files = [
   "LICENSE",
   "THIRD-PARTY-LICENSE.txt"
 ];
-var info = (path) => (0, import_node_fs4.lstatSync)(path, { throwIfNoEntry: false });
+var info = (path) => (0, import_node_fs5.lstatSync)(path, { throwIfNoEntry: false });
 function installExtension(root, archive, expected, subdir = "extensions") {
   if (checksum(archive) !== expected) throw Error("archive");
-  const target = (0, import_node_path6.join)(root, subdir, extensionName);
+  const target = (0, import_node_path7.join)(root, subdir, extensionName);
   const existing = info(target);
   if (existing) {
-    if (!existing.isDirectory() || (0, import_node_fs4.existsSync)((0, import_node_path6.join)(target, "cli.pid")))
+    if (!existing.isDirectory() || (0, import_node_fs5.existsSync)((0, import_node_path7.join)(target, "cli.pid")))
       throw Error("conflict");
     const manifest = JSON.parse(
-      (0, import_node_fs4.readFileSync)((0, import_node_path6.join)(target, "package.json"), "utf8")
+      (0, import_node_fs5.readFileSync)((0, import_node_path7.join)(target, "package.json"), "utf8")
     );
     if (manifest.name !== extensionName || manifest.author !== "griffonage")
       throw Error("conflict");
   }
-  (0, import_node_fs4.mkdirSync)(root, { recursive: true, mode: 448 });
-  const work = (0, import_node_fs4.mkdtempSync)((0, import_node_path6.join)(root, ".zhup-"));
+  (0, import_node_fs5.mkdirSync)(root, { recursive: true, mode: 448 });
+  const work = (0, import_node_fs5.mkdtempSync)((0, import_node_path7.join)(root, ".zhup-"));
   try {
-    const zip = (0, import_node_path6.join)(work, "bundle.zip");
-    (0, import_node_fs4.writeFileSync)(zip, archive, { flag: "wx", mode: 384 });
-    (0, import_node_child_process2.execFileSync)("/usr/bin/unzip", ["-q", zip, "-d", work], {
+    const zip = (0, import_node_path7.join)(work, "bundle.zip");
+    (0, import_node_fs5.writeFileSync)(zip, archive, { flag: "wx", mode: 384 });
+    (0, import_node_child_process3.execFileSync)("/usr/bin/unzip", ["-q", zip, "-d", work], {
       stdio: "ignore",
       env: { PATH: "/usr/bin:/bin" }
     });
-    const stage = (0, import_node_path6.join)(work, extensionName);
+    const stage = (0, import_node_path7.join)(work, extensionName);
     if (!hasExtension(stage)) throw Error("invalid extension");
-    const signatures = files.map((f) => checksum((0, import_node_fs4.readFileSync)((0, import_node_path6.join)(stage, f))));
-    const matches = () => files.every(
-      (f, i) => info((0, import_node_path6.join)(target, f))?.isFile() && checksum((0, import_node_fs4.readFileSync)((0, import_node_path6.join)(target, f))) === signatures[i]
+    const payload = (0, import_node_fs5.existsSync)((0, import_node_path7.join)(stage, "configure.js")) ? [...files, "configure.js"] : files;
+    const signatures = payload.map(
+      (f) => checksum((0, import_node_fs5.readFileSync)((0, import_node_path7.join)(stage, f)))
+    );
+    const matches = () => payload.every(
+      (f, i) => info((0, import_node_path7.join)(target, f))?.isFile() && checksum((0, import_node_fs5.readFileSync)((0, import_node_path7.join)(target, f))) === signatures[i]
     );
     if (existing && matches()) return "current";
     if (existing) {
       const version = (dir) => String(
-        JSON.parse((0, import_node_fs4.readFileSync)((0, import_node_path6.join)(dir, "package.json"), "utf8")).version
+        JSON.parse((0, import_node_fs5.readFileSync)((0, import_node_path7.join)(dir, "package.json"), "utf8")).version
       );
       if (version(target).localeCompare(version(stage), "en", { numeric: true }) > 0)
         throw Error("newer");
     }
-    (0, import_node_fs4.mkdirSync)((0, import_node_path6.dirname)(target), { recursive: true, mode: 448 });
+    (0, import_node_fs5.mkdirSync)((0, import_node_path7.dirname)(target), { recursive: true, mode: 448 });
     let backup;
     if (existing) {
-      const parent = (0, import_node_path6.join)(root, "zhup-backups");
-      (0, import_node_fs4.mkdirSync)(parent, { recursive: true, mode: 448 });
-      backup = (0, import_node_path6.join)((0, import_node_fs4.mkdtempSync)((0, import_node_path6.join)(parent, "upgrade-")), extensionName);
-      (0, import_node_fs4.renameSync)(target, backup);
+      const parent = (0, import_node_path7.join)(root, "zhup-backups");
+      (0, import_node_fs5.mkdirSync)(parent, { recursive: true, mode: 448 });
+      backup = (0, import_node_path7.join)((0, import_node_fs5.mkdtempSync)((0, import_node_path7.join)(parent, "upgrade-")), extensionName);
+      (0, import_node_fs5.renameSync)(target, backup);
     }
     try {
-      (0, import_node_fs4.renameSync)(stage, target);
+      (0, import_node_fs5.renameSync)(stage, target);
       if (!matches()) throw Error("copy");
     } catch (error) {
-      if (!(0, import_node_fs4.existsSync)(stage)) (0, import_node_fs4.renameSync)(target, stage);
-      if (backup) (0, import_node_fs4.renameSync)(backup, target);
+      if (!(0, import_node_fs5.existsSync)(stage)) (0, import_node_fs5.renameSync)(target, stage);
+      if (backup) (0, import_node_fs5.renameSync)(backup, target);
       throw error;
     }
     return backup ? "upgraded" : "installed";
   } finally {
-    (0, import_node_fs4.rmSync)(work, { recursive: true, force: true });
+    (0, import_node_fs5.rmSync)(work, { recursive: true, force: true });
   }
 }
 function raycastAvailable(home) {
-  return ["/Applications", (0, import_node_path6.join)(home, "Applications")].some(
-    (p) => (0, import_node_fs4.existsSync)((0, import_node_path6.join)(p, "Raycast.app/Contents/MacOS/Raycast"))
-  ) || !!(0, import_node_child_process2.execFileSync)(
+  return ["/Applications", (0, import_node_path7.join)(home, "Applications")].some(
+    (p) => (0, import_node_fs5.existsSync)((0, import_node_path7.join)(p, "Raycast.app/Contents/MacOS/Raycast"))
+  ) || !!(0, import_node_child_process3.execFileSync)(
     "/usr/bin/lsappinfo",
     ["find", "bundleid=com.raycast.macos"],
     { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
@@ -751,18 +800,18 @@ function raycastAvailable(home) {
 async function notifyRaycast(source) {
   const send = (event) => {
     const url = "raycast://cli/" + extensionName + "/" + event + "?cwd=" + encodeURIComponent(source) + "&info=";
-    (0, import_node_child_process2.execFileSync)("/usr/bin/open", ["-g", "-b", "com.raycast.macos", url], {
+    (0, import_node_child_process3.execFileSync)("/usr/bin/open", ["-g", "-b", "com.raycast.macos", url], {
       stdio: "ignore",
       timeout: 1e4
     });
   };
   send("start");
   try {
-    await (0, import_promises3.setTimeout)(800);
+    await (0, import_promises4.setTimeout)(800);
     send("build-start");
-    await (0, import_promises3.setTimeout)(500);
+    await (0, import_promises4.setTimeout)(500);
     send("build-success");
-    await (0, import_promises3.setTimeout)(500);
+    await (0, import_promises4.setTimeout)(500);
   } finally {
     send("stop");
   }
@@ -775,56 +824,56 @@ var skillFiles = [
 ];
 function installSkill(home, source, host) {
   if (host !== "codex" && host !== "claude") throw Error("host");
-  const base = (0, import_node_path6.join)(home, host === "codex" ? ".agents" : ".claude");
-  const parent = (0, import_node_path6.join)(base, "skills");
-  const target = (0, import_node_path6.join)(parent, "zhup");
+  const base = (0, import_node_path7.join)(home, host === "codex" ? ".agents" : ".claude");
+  const parent = (0, import_node_path7.join)(base, "skills");
+  const target = (0, import_node_path7.join)(parent, "zhup");
   const existing = info(target);
   if (existing && !existing.isDirectory()) throw Error("conflict");
   const payload = skillFiles.map(
-    (f) => [f, (0, import_node_fs4.readFileSync)((0, import_node_path6.join)(source, f))]
+    (f) => [f, (0, import_node_fs5.readFileSync)((0, import_node_path7.join)(source, f))]
   );
   if (!payload[0][1].toString().startsWith("---\nname: zhup\n"))
     throw Error("skill");
   const matches = () => payload.every(
-    ([f, data2]) => info((0, import_node_path6.join)(target, f))?.isFile() && data2.equals((0, import_node_fs4.readFileSync)((0, import_node_path6.join)(target, f)))
+    ([f, data2]) => info((0, import_node_path7.join)(target, f))?.isFile() && data2.equals((0, import_node_fs5.readFileSync)((0, import_node_path7.join)(target, f)))
   );
   if (existing && matches()) return "current";
-  (0, import_node_fs4.mkdirSync)(parent, { recursive: true, mode: 448 });
-  const stage = (0, import_node_fs4.mkdtempSync)((0, import_node_path6.join)(base, ".zhup-"));
+  (0, import_node_fs5.mkdirSync)(parent, { recursive: true, mode: 448 });
+  const stage = (0, import_node_fs5.mkdtempSync)((0, import_node_path7.join)(base, ".zhup-"));
   let backup;
   try {
     for (const [file, data2] of payload) {
-      const name = (0, import_node_path6.join)(stage, file);
-      (0, import_node_fs4.mkdirSync)((0, import_node_path6.dirname)(name), { recursive: true, mode: 448 });
-      (0, import_node_fs4.writeFileSync)(name, data2, { mode: 384, flag: "wx" });
+      const name = (0, import_node_path7.join)(stage, file);
+      (0, import_node_fs5.mkdirSync)((0, import_node_path7.dirname)(name), { recursive: true, mode: 448 });
+      (0, import_node_fs5.writeFileSync)(name, data2, { mode: 384, flag: "wx" });
     }
     if (existing) {
-      const backups = (0, import_node_path6.join)(base, "skill-backups");
-      (0, import_node_fs4.mkdirSync)(backups, { recursive: true, mode: 448 });
-      backup = (0, import_node_path6.join)((0, import_node_fs4.mkdtempSync)((0, import_node_path6.join)(backups, "zhup-")), "zhup");
-      (0, import_node_fs4.renameSync)(target, backup);
+      const backups = (0, import_node_path7.join)(base, "skill-backups");
+      (0, import_node_fs5.mkdirSync)(backups, { recursive: true, mode: 448 });
+      backup = (0, import_node_path7.join)((0, import_node_fs5.mkdtempSync)((0, import_node_path7.join)(backups, "zhup-")), "zhup");
+      (0, import_node_fs5.renameSync)(target, backup);
     }
     try {
-      (0, import_node_fs4.renameSync)(stage, target);
+      (0, import_node_fs5.renameSync)(stage, target);
       if (!matches()) throw Error("skill");
     } catch (error) {
-      if (!(0, import_node_fs4.existsSync)(stage)) (0, import_node_fs4.renameSync)(target, stage);
-      if (backup) (0, import_node_fs4.renameSync)(backup, target);
+      if (!(0, import_node_fs5.existsSync)(stage)) (0, import_node_fs5.renameSync)(target, stage);
+      if (backup) (0, import_node_fs5.renameSync)(backup, target);
       throw error;
     }
     return backup ? "upgraded" : "installed";
   } finally {
-    (0, import_node_fs4.rmSync)(stage, { recursive: true, force: true });
+    (0, import_node_fs5.rmSync)(stage, { recursive: true, force: true });
   }
 }
 
 // scripts/agent-entry.ts
 async function main() {
   const home = (0, import_node_os3.homedir)();
-  const root = (0, import_node_path7.join)(home, ".config/raycast");
-  const ext = (0, import_node_path7.join)(root, "extensions", extensionName);
+  const root = (0, import_node_path8.join)(home, ".config/raycast");
+  const ext = (0, import_node_path8.join)(root, "extensions", extensionName);
   const mode = process.argv[2];
-  const dir = (0, import_node_path7.join)(
+  const dir = (0, import_node_path8.join)(
     home,
     "Library/Application Support/com.raycast.macos/extensions",
     extensionName
@@ -835,17 +884,17 @@ async function main() {
     return;
   }
   if (mode === "setup") {
-    const bundle = (0, import_node_fs5.readFileSync)((0, import_node_path7.join)(__dirname, "../assets/zh-app-finder.zip"));
-    if ((0, import_node_crypto5.createHash)("sha256").update(bundle).digest("hex") !== "39f633f4bc0aa04cdaaab656f38663ed4446c6140772b79a6a69d7c56ecfd0ba")
+    const bundle = (0, import_node_fs6.readFileSync)((0, import_node_path8.join)(__dirname, "../assets/zh-app-finder.zip"));
+    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "da1a5860d96eb6dd1db022c869e41d5f60b35cb4818a4d935b6f9af810f8c627")
       throw Error("archive");
-    const skill = process.argv[3] ? installSkill(home, (0, import_node_path7.join)(__dirname, ".."), process.argv[3]) : "in-place";
+    const skill = process.argv[3] ? installSkill(home, (0, import_node_path8.join)(__dirname, ".."), process.argv[3]) : "in-place";
     if (!raycastAvailable(home)) {
       console.error("Install or open Raycast for Mac first, then retry setup.");
       process.exitCode = 2;
       return;
     }
-    const status = installExtension(root, bundle, "39f633f4bc0aa04cdaaab656f38663ed4446c6140772b79a6a69d7c56ecfd0ba");
-    installExtension(root, bundle, "39f633f4bc0aa04cdaaab656f38663ed4446c6140772b79a6a69d7c56ecfd0ba", "zhup-source");
+    const status = installExtension(root, bundle, "da1a5860d96eb6dd1db022c869e41d5f60b35cb4818a4d935b6f9af810f8c627");
+    installExtension(root, bundle, "da1a5860d96eb6dd1db022c869e41d5f60b35cb4818a4d935b6f9af810f8c627", "zhup-source");
     const counts = await runAgent({ dir, mode: "sync" });
     const rows = load(dir).rows;
     if (!rows.length || !counts || !("indexed" in counts) || counts.indexed !== rows.length)
@@ -854,7 +903,8 @@ async function main() {
       (r) => /[\p{Script=Han}]/u.test(r.info.zh)
     ).length;
     try {
-      await notifyRaycast((0, import_node_path7.join)(root, "zhup-source", extensionName));
+      await notifyRaycast((0, import_node_path8.join)(root, "zhup-source", extensionName));
+      if (status === "installed") requestRefresh({ activateOnly: true });
     } catch {
       console.error(
         "Extension files and index written. Raycast did not accept the refresh request. Open Raycast and retry setup."
@@ -870,6 +920,7 @@ async function main() {
           (r) => new RegExp("\\p{Script=Han}", "u").test([r.info.zh, ...r.info.tags].join(""))
         ).length,
         refreshRequested: true,
+        activationRequested: status === "installed",
         ...counts,
         chinese
       })
@@ -881,13 +932,17 @@ async function main() {
     process.exitCode = 2;
     return;
   }
-  const input = mode === "apply" ? (0, import_node_fs5.readFileSync)(0, "utf8") : void 0;
+  if (mode === "refresh") {
+    console.log(JSON.stringify(await raycastRefresh(dir)));
+    return;
+  }
+  const input = mode === "apply" ? (0, import_node_fs6.readFileSync)(0, "utf8") : void 0;
   const result = await runAgent({ dir, mode, input });
   console.log(JSON.stringify(result));
 }
 main().catch((err) => {
   const code = err instanceof Error ? err.message : "";
-  const reason = code === "archive" ? "Archive checksum mismatch." : code === "conflict" ? "Conflicting or active extension." : code === "newer" ? "Newer extension installed." : "Check installation, lock, permissions or batch expiry.";
+  const reason = code === "unconfirmed" ? "Check Raycast confirmation and preview. Do not assume completion." : code === "archive" ? "Archive checksum mismatch." : code === "conflict" ? "Conflicting or active extension." : code === "newer" ? "Newer extension installed." : "Check installation, lock, permissions or batch expiry.";
   console.error("No update confirmed. " + reason);
   process.exitCode = 1;
 });

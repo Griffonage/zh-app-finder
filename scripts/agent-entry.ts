@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
+import { raycastRefresh, requestRefresh } from "../src/bridge";
 import { runAgent } from "../src/agent";
 import {
   extensionName,
@@ -60,6 +61,8 @@ async function main() {
     ).length;
     try {
       await notifyRaycast(join(root, "zhup-source", extensionName));
+      // A fresh install still requires the user's Raycast activation prompt.
+      if (status === "installed") requestRefresh({ activateOnly: true });
     } catch {
       console.error(
         "Extension files and index written. Raycast did not accept the refresh request. Open Raycast and retry setup.",
@@ -75,6 +78,7 @@ async function main() {
           /\p{Script=Han}/u.test([r.info.zh, ...r.info.tags].join("")),
         ).length,
         refreshRequested: true,
+        activationRequested: status === "installed",
         ...counts,
         chinese,
       }),
@@ -86,6 +90,10 @@ async function main() {
     process.exitCode = 2;
     return;
   }
+  if (mode === "refresh") {
+    console.log(JSON.stringify(await raycastRefresh(dir)));
+    return;
+  }
   const input = mode === "apply" ? readFileSync(0, "utf8") : undefined;
   const result = await runAgent({ dir, mode, input });
   console.log(JSON.stringify(result));
@@ -93,13 +101,15 @@ async function main() {
 main().catch((err) => {
   const code = err instanceof Error ? err.message : "";
   const reason =
-    code === "archive"
-      ? "Archive checksum mismatch."
-      : code === "conflict"
-        ? "Conflicting or active extension."
-        : code === "newer"
-          ? "Newer extension installed."
-          : "Check installation, lock, permissions or batch expiry.";
+    code === "unconfirmed"
+      ? "Check Raycast confirmation and preview. Do not assume completion."
+      : code === "archive"
+        ? "Archive checksum mismatch."
+        : code === "conflict"
+          ? "Conflicting or active extension."
+          : code === "newer"
+            ? "Newer extension installed."
+            : "Check installation, lock, permissions or batch expiry.";
   console.error("No update confirmed. " + reason);
   process.exitCode = 1;
 });

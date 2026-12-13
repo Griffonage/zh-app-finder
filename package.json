@@ -33,9 +33,9 @@
     {
       "name": "sync-apps",
       "title": "更新应用索引",
-      "description": "仅扫描本机并更新缓存，后台刷新不会调用模型。",
+      "description": "默认每 10 分钟检查一次。手动更新按所选服务识别，发送前预览应用名。",
       "mode": "no-view",
-      "interval": "1h",
+      "interval": "1m",
       "keywords": [
         "zhup",
         "新装软件",
@@ -45,63 +45,26 @@
         "sync apps",
         "refresh apps"
       ]
-    }
-  ],
-  "preferences": [
+    },
     {
-      "name": "recognition",
-      "title": "手动识别服务",
-      "description": "日常扫描、zhup 和搜索均离线。仅在操作菜单中确认后发送选中的软件名称。",
-      "type": "dropdown",
-      "required": false,
-      "default": "offline",
-      "data": [
-        {
-          "title": "仅离线词库（默认）",
-          "value": "offline"
-        },
-        {
-          "title": "本机 Ollama",
-          "value": "ollama"
-        },
-        {
-          "title": "Raycast AI",
-          "value": "raycast"
-        },
-        {
-          "title": "自定义 · Chat Completions",
-          "value": "custom"
-        }
+      "name": "configure",
+      "title": "识别与更新设置 (zhset)",
+      "description": "切换 Raycast AI、本地词库、Ollama 或自定义服务，设置自动更新间隔。",
+      "mode": "view",
+      "keywords": [
+        "zhset",
+        "配置 AI 服务",
+        "更新时间",
+        "自动刷新",
+        "索引设置"
       ]
-    },
-    {
-      "name": "endpoint",
-      "title": "自定义接口地址",
-      "type": "textfield",
-      "required": false,
-      "placeholder": "https://example.com/v1/chat/completions",
-      "description": "自定义服务的完整 HTTPS 地址，也支持本机 HTTP。"
-    },
-    {
-      "name": "apiKey",
-      "title": "自定义 API Key",
-      "type": "password",
-      "required": false,
-      "description": "仅发送给上面指定的自定义接口。"
-    },
-    {
-      "name": "model",
-      "title": "模型名称",
-      "type": "textfield",
-      "required": false,
-      "description": "自定义服务必填。本机 Ollama 默认使用 qwen2.5:7b。"
     }
   ],
   "scripts": {
     "build": "ray build -e dist -o dist",
     "dev": "ray develop",
     "check": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test tests/*.test.ts && node tests/command.cjs",
     "format": "prettier --write src tests package.json tsconfig.json",
     "bundle": "ray bundle",
     "install:raycast": "ray build -e dist",
@@ -119,7 +82,7 @@
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   },
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "homepage": "https://github.com/Griffonage/zh-app-finder",
   "repository": {

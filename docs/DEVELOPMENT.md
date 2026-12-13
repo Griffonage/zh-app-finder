@@ -32,7 +32,7 @@ The package command checks types, runs tests, builds the extension and creates b
 - `src/model.ts` 和 `src/runtime.ts` 模型接口与结果校验 · Provider selection and response validation.
 - `src/search.ts`、`src/find-apps.tsx` 和 `src/sync-apps.ts` 搜索排序、列表与刷新 · Search, list UI and refresh.
 - `src/privacy.ts` 两种识别方式共用的敏感词与禁用标记 · Shared sensitive-name filters and exclusions.
-- `src/agent.ts`、`scripts/agent-entry.ts` 和 `integrations/codex/zhup` 可选技能与本地助手程序 · Optional skill and local helper. Rebuild the bundled helper via `npm run package`. Test with synthetic data in a temporary HOME. Only the explicit AI phrases may expose app names.
+- `src/agent.ts`、`scripts/agent-entry.ts` 和 `integrations/codex/zhup` 可选技能与本地助手程序 · Optional skill and local helper. Rebuild the bundled helper via `npm run package`. Test with synthetic data in a temporary HOME. The refresh bridge reports provider, status and counts. Only explicit assistant AI phrases may expose names to the host assistant. Raycast handles its own model approvals.
 - 发布前打包后更新两个 README 的版本链接和技能包 SHA256。请用独立编写的通用词条，禁止从本机扫描结果生成词库。After packaging, update both README version links and the skill SHA256 before tagging. Write generic catalog entries independently of local app scans.
 
 可在 macOS 快捷指令中用「打开 URL」调用同一个刷新入口。Raycast 可能要求确认。
@@ -48,6 +48,12 @@ raycast://extensions/griffonage/zh-app-finder/sync-apps
 `src/install.ts` 安装技能及内置插件，使用 Raycast 本地开发构建通知注册命令。`src/mac-apps.ts` 通过本机 Spotlight 与应用包元数据补充位置和中文资料。打包时将插件 ZIP 放入技能的 assets 目录，并将插件摘要编译进辅助程序。请同时提交技能源码目录内的许可证、内置插件和辅助程序。
 
 The setup helper stages the embedded ZIP, checks its SHA256, backs up replaced files, indexes locally and requests registration using Raycast CLI build events. These events depend on the local Raycast version. Verify both commands on a Mac. The command `node scripts/zhup.cjs setup codex` in an extracted skill performs a real install and scan. For isolated tests use `npm test` instead. Keep the skill's bundled ZIP, LICENSE and helper in sync with the release.
+
+## 服务与定时更新 · Providers and scheduling
+
+`src/configure.tsx` 根据服务显示输入框，`src/preferences.ts` 通过 Raycast LocalStorage 保存配置。`src/settings.ts` 控制间隔和后台识别范围。清单中的 1m 为检查频率，实际扫描默认间隔 10 分钟。`sync-apps` 和列表内的刷新共用 `src/runtime.ts`。测试请使用模拟密钥和虚构应用。
+
+The scheduled command checks the clock every minute and only scans when due. Preferences default to Raycast AI and 10 minutes. Background AI requires separate, provider-specific approval. The skill's refresh bridge uses Raycast's confirmation dialog and validates a per-request receipt. Use synthetic data and dummy keys in tests.
 
 ## 维护镜像 · Mirroring
 

@@ -247,6 +247,7 @@ export function clearIndex(dir: string) {
       pathFor(dir),
       pathFor(dir) + ".tmp",
       join(dir, "zhup-pending.json"),
+      join(dir, "zhup-result.json"),
     ])
       if (existsSync(f)) unlinkSync(f);
   } finally {

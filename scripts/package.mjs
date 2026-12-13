@@ -22,7 +22,7 @@ function pack(name, files) {
     const data = readFileSync(source);
     if (
       !rel.endsWith(".png") &&
-      /\/Users\/|BEGIN [A-Z ]*PRIVATE KEY|ghp_[a-zA-Z0-9]{30,}/.test(
+      /\/Users\/|BEGIN [A-Z ]*PRIVATE KEY|ghp_[a-zA-Z0-9]{30,}|sk-[a-zA-Z0-9_-]{24,}/.test(
         data.toString(),
       )
     )
@@ -49,6 +49,7 @@ try {
     [
       "find-apps.js",
       "sync-apps.js",
+      "configure.js",
       "plugin.json",
       "package.json",
       "assets/icon.png",
