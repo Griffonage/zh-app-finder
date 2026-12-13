@@ -11,3 +11,7 @@ sync.lock
 release/zh-app-finder/
 work/
 *.bundle
+private-apps.json*
+zhup-pending.json*
+apps-v*.json.*
+release/zhup/

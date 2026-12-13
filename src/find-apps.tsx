@@ -1,0 +1,437 @@
+import {
+  Action,
+  ActionPanel,
+  confirmAlert,
+  Alert,
+  Color,
+  Detail,
+  environment,
+  Icon,
+  List,
+  openExtensionPreferences,
+  showToast,
+  Toast,
+} from "@raycast/api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { configuration, refresh } from "./runtime";
+import { indexRow, search, Row, recent } from "./search";
+import { canShare, isPrivate, publicName, setPrivate } from "./privacy";
+import { clearIndex, load, isUpdating } from "./storage";
+import { defaultInfo, categories } from "./catalog";
+
+function Details({ row }: { row: Row }) {
+  const { name, info, path, source } = row;
+  const [primary, secondary] = categories[info.cat].split("/");
+  return (
+    <Detail
+      navigationTitle={name}
+      markdown={`## ${info.zh.replace(/[\\[\]<>!]/g, "")}\n\n${info.desc.replace(/[\\[\]<>!]/g, "")}`}
+      metadata={
+        <Detail.Metadata>
+          <Detail.Metadata.Label
+            title="应用"
+            text={name}
+            icon={{ fileIcon: path }}
+          />
+          <Detail.Metadata.Label
+            title="分类"
+            text={primary + " › " + secondary}
+          />
+          <Detail.Metadata.Label title="资料来源" text={source || "本地词库"} />
+          <Detail.Metadata.TagList title="搜索词">
+            {[...new Set([...info.tags, ...defaultInfo(row).tags])].map((t) => (
+              <Detail.Metadata.TagList.Item
+                key={t}
+                text={t}
+                color={Color.Blue}
+              />
+            ))}
+          </Detail.Metadata.TagList>
+          <Detail.Metadata.Separator />
+          <Detail.Metadata.Label title="位置" text={path} />
+        </Detail.Metadata>
+      }
+      actions={
+        <ActionPanel>
+          <Action.Open title="打开应用" target={path} />
+          <Action.ShowInFinder path={path} title="在访达中显示" />
+        </ActionPanel>
+      }
+    />
+  );
+}
+
+function Filters({
+  groups,
+  value,
+  onChange,
+}: {
+  groups: Map<string, Map<string, number>>;
+  value: string;
+  onChange: (s: string) => void;
+}) {
+  return (
+    <List.Dropdown
+      tooltip="按分类筛选"
+      value={value}
+      onChange={onChange}
+      filtering
+    >
+      <List.Dropdown.Item title="全部应用" value="" icon={Icon.AppWindow} />
+      {[...groups]
+        .sort(([a], [b]) => a.localeCompare(b, "zh"))
+        .map(([primary, children]) => (
+          <List.Dropdown.Section key={primary} title={primary}>
+            <List.Dropdown.Item
+              title={primary + " · 全部"}
+              value={primary}
+              icon={Icon.Folder}
+            />
+            {[...children]
+              .sort(([a], [b]) => a.localeCompare(b, "zh"))
+              .map(([sub, count]) => (
+                <List.Dropdown.Item
+                  key={sub}
+                  title={sub + "  (" + count + ")"}
+                  value={primary + "/" + sub}
+                />
+              ))}
+          </List.Dropdown.Section>
+        ))}
+    </List.Dropdown>
+  );
+}
+
+export default function FindApps() {
+  const [config] = useState(configuration);
+  const [rows, setRows] = useState<Row[]>(
+    () => load(environment.supportPath).rows,
+  );
+  const [privacyVersion, bumpPrivacy] = useState(0);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const [busy, setBusy] = useState(true);
+  const [pending, setPending] = useState(0);
+  const [warning, setWarning] = useState<string>();
+  const running = useRef(false);
+  const active = useRef(true);
+  const indexes = useRef(
+    new WeakMap<Row, ReturnType<typeof indexRow> & { info: Row["info"] }>(),
+  );
+  const run = useCallback(
+    async (manual = false, target?: string, approved?: Map<string, string>) => {
+      if (running.current) {
+        if (manual)
+          await showToast({
+            style: Toast.Style.Success,
+            title: "已有更新正在进行",
+          });
+        return;
+      }
+      running.current = true;
+      setBusy(true);
+      setWarning(undefined);
+      try {
+        const res = await refresh({
+          engine: approved ? config.engine : undefined,
+          approved,
+          retry: manual,
+          target,
+          update: (next, n) => {
+            if (active.current) {
+              setRows(next);
+              setPending(n);
+            }
+          },
+        });
+        if (!active.current) return;
+        if (res.busy) {
+          // Another command owns the writer lock. Read its atomic checkpoints.
+          while (active.current) {
+            const snapshot = load(environment.supportPath);
+            setRows(snapshot.rows);
+            setWarning(snapshot.lastError);
+            if (!isUpdating(environment.supportPath)) {
+              setRows(load(environment.supportPath).rows);
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 1300));
+          }
+          return;
+        }
+        setWarning(res.lastError || config.warning);
+        const message = res.lastError || config.warning;
+        if (config.warning || manual)
+          await showToast({
+            style: message ? Toast.Style.Failure : Toast.Style.Success,
+            title:
+              message ||
+              (approved
+                ? "AI 已更新 " + res.generated + " 款应用"
+                : "本机已索引 " + res.rows.length + " 款应用"),
+            message: message
+              ? "按 ⌘ K 检查设置或重新选择识别操作"
+              : config.label,
+          });
+      } catch {
+        setWarning("扫描失败，按 ⌘ R 重试");
+        if (active.current)
+          await showToast({
+            style: Toast.Style.Failure,
+            title: "扫描失败，已保留本地索引",
+          });
+      } finally {
+        running.current = false;
+        if (active.current) {
+          setBusy(false);
+          setPending(0);
+        }
+      }
+    },
+    [config],
+  );
+  useEffect(() => {
+    active.current = true;
+    void run();
+    return () => {
+      active.current = false;
+    };
+  }, [run]);
+  const items = useMemo(
+    () =>
+      rows.map((row) => {
+        const old = indexes.current.get(row);
+        if (old && old.info === row.info) return old;
+        const indexed = { ...indexRow(row), info: row.info };
+        indexes.current.set(row, indexed);
+        return indexed;
+      }),
+    [rows],
+  );
+  const groups = useMemo(() => {
+    const map = new Map<string, Map<string, number>>();
+    for (const { group } of items) {
+      const [primary, secondary] = group.split("/");
+      const children = map.get(primary) || new Map<string, number>();
+      children.set(secondary, (children.get(secondary) || 0) + 1);
+      map.set(primary, children);
+    }
+    return map;
+  }, [items]);
+  useEffect(() => {
+    const [a, b] = filter.split("/");
+    if (filter && (!groups.has(a) || (b && !groups.get(a)?.has(b))))
+      setFilter("");
+  }, [groups, filter]);
+  const results = useMemo(
+    () => search(items, query, filter),
+    [items, query, filter],
+  );
+  const dir = environment.supportPath;
+  const blockedApps = useMemo(
+    () => new Set(rows.filter((r) => isPrivate(dir, r)).map((r) => r.path)),
+    [dir, rows, privacyVersion],
+  );
+  const recognize = async (single?: Row) => {
+    if (!config.engine || busy) return;
+    const subset = (
+      single
+        ? [single]
+        : rows.filter((r) => r.info.cat === "other" && !r.source)
+    )
+      .filter((r) => canShare(dir, r))
+      .slice(0, 8);
+    if (!subset.length) {
+      await showToast({ title: "没有可识别的未分类应用" });
+      return;
+    }
+    const approved = new Map(subset.map((r) => [r.path, publicName(r)!]));
+    const ok = await confirmAlert({
+      title: "允许将这些应用名交给模型？",
+      message: [
+        config.engine.destination || config.engine.name,
+        ...approved.values(),
+        "仅本次。应用名称本身可能涉及隐私。",
+      ].join("\n"),
+      primaryAction: { title: "确认识别" },
+    });
+    if (ok) await run(true, single?.path, approved);
+  };
+  const common = (
+    <ActionPanel.Section>
+      {filter && (
+        <Action
+          title="显示全部分类"
+          icon={Icon.AppWindow}
+          onAction={() => setFilter("")}
+        />
+      )}
+      <Action
+        title="刷新应用索引"
+        icon={Icon.ArrowClockwise}
+        shortcut={{ modifiers: ["cmd"], key: "r" }}
+        onAction={() => run(true)}
+      />
+      {config.engine && (
+        <Action
+          title="AI 补全未分类应用（预览后发送）"
+          icon={Icon.Stars}
+          onAction={() => recognize()}
+        />
+      )}
+      <Action
+        title="配置 AI 服务"
+        icon={Icon.Gear}
+        onAction={openExtensionPreferences}
+      />
+      <Action
+        title="清除本地索引"
+        icon={Icon.Trash}
+        style={Action.Style.Destructive}
+        onAction={async () => {
+          if (
+            await confirmAlert({
+              title: "清除本地索引和 AI 资料？",
+              message: "保留禁止识别列表。下次扫描将在本机重建索引。",
+              primaryAction: {
+                title: "清除",
+                style: Alert.ActionStyle.Destructive,
+              },
+            })
+          ) {
+            try {
+              clearIndex(dir);
+              setRows([]);
+              setWarning(undefined);
+              await showToast({ title: "已清除本地索引" });
+            } catch {
+              await showToast({
+                style: Toast.Style.Failure,
+                title: "索引正在更新或不可写，请稍后再试",
+              });
+            }
+          }
+        }}
+      />
+    </ActionPanel.Section>
+  );
+  const newCount = rows.filter((row) => recent(row)).length;
+  const status = busy
+    ? pending
+      ? `${config.label} · 待识别 ${pending} 款`
+      : "正在更新索引…"
+    : warning === "部分应用无法识别，已保留原有资料"
+      ? `${config.label} · ${rows.filter((r) => !r.source).length} 款使用本地资料`
+      : warning ||
+        (newCount
+          ? `近 7 天新增 ${newCount} 款 · 搜「新装」查看`
+          : config.label);
+  return (
+    <List
+      isLoading={busy}
+      filtering={false}
+      onSearchTextChange={setQuery}
+      searchBarPlaceholder="搜功能或拼音，如 抓包、zhuabao · 新装软件按 ⌘ R"
+      searchBarAccessory={
+        <Filters groups={groups} value={filter} onChange={setFilter} />
+      }
+    >
+      {!results.length ? (
+        <List.EmptyView
+          icon={busy ? Icon.Clock : Icon.MagnifyingGlass}
+          title={
+            busy ? "正在查找应用…" : query ? "没有匹配的应用" : "暂无可用应用"
+          }
+          description={
+            warning ||
+            (filter
+              ? "清除分类筛选，或尝试其他关键词"
+              : "新装了软件？按 ⌘ R 更新索引，或在 Raycast 搜 zhup")
+          }
+          actions={<ActionPanel>{common}</ActionPanel>}
+        />
+      ) : (
+        <List.Section title={`${results.length} 款应用`} subtitle={status}>
+          {results.map(({ row, group }) => {
+            const { path, info, name } = row;
+            const blocked = blockedApps.has(row.path);
+            const title = info.zh.toLowerCase().startsWith(name.toLowerCase())
+              ? info.zh
+              : name + " · " + info.zh;
+            return (
+              <List.Item
+                key={path}
+                id={path}
+                title={{ value: title, tooltip: title + "\n" + path }}
+                subtitle={{ value: info.desc, tooltip: info.desc }}
+                icon={{ fileIcon: path }}
+                accessories={[
+                  {
+                    tag: { value: group.split("/")[1], color: Color.Blue },
+                    tooltip:
+                      group.replace("/", " › ") +
+                      " · " +
+                      (row.source || "本地词库"),
+                  },
+                ]}
+                actions={
+                  <ActionPanel>
+                    <Action.Open title="打开应用" target={path} />
+                    <Action.Push
+                      title="查看功能和关键词"
+                      icon={Icon.Sidebar}
+                      target={<Details row={row} />}
+                      shortcut={{ modifiers: ["cmd"], key: "i" }}
+                    />
+                    <Action.ShowInFinder
+                      title="在访达中显示"
+                      path={path}
+                      shortcut={{ modifiers: ["cmd"], key: "f" }}
+                    />
+                    <Action
+                      title={"筛选同类 · " + group.split("/")[1]}
+                      icon={Icon.Folder}
+                      onAction={() => setFilter(group)}
+                    />
+                    <Action
+                      title={
+                        blocked
+                          ? "解除此应用的 AI 禁用标记"
+                          : "禁止 AI 识别此应用"
+                      }
+                      icon={Icon.Lock}
+                      onAction={async () => {
+                        try {
+                          setPrivate(dir, row, !blocked);
+                          bumpPrivacy((v) => v + 1);
+                          await showToast({
+                            title: blocked
+                              ? "已解除标记"
+                              : "已禁止 AI 识别同名应用",
+                          });
+                        } catch {
+                          await showToast({
+                            style: Toast.Style.Failure,
+                            title: "无法更改隐私设置",
+                          });
+                        }
+                      }}
+                    />
+                    {config.engine && !blocked && publicName(row) && (
+                      <Action
+                        title="AI 识别此应用（预览后发送）"
+                        icon={Icon.Stars}
+                        onAction={() => recognize(row)}
+                      />
+                    )}
+                    {common}
+                  </ActionPanel>
+                }
+              />
+            );
+          })}
+        </List.Section>
+      )}
+    </List>
+  );
+}

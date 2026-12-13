@@ -1,0 +1,129 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "zh-app-finder",
+  "title": "中文找应用",
+  "description": "按中文功能、拼音和两级分类查找并启动 Mac 应用。",
+  "icon": "icon.png",
+  "author": "griffonage",
+  "platforms": [
+    "macOS"
+  ],
+  "categories": [
+    "Productivity",
+    "Utilities"
+  ],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "find-apps",
+      "title": "中文找应用",
+      "description": "用功能、拼音或分类搜索 Mac 应用，回车启动。",
+      "keywords": [
+        "找应用",
+        "应用搜索",
+        "软件",
+        "启动",
+        "中文",
+        "zhapp",
+        "zhaoyingyong",
+        "app finder"
+      ],
+      "mode": "view"
+    },
+    {
+      "name": "sync-apps",
+      "title": "更新应用索引",
+      "description": "仅扫描本机并更新缓存，后台刷新不会调用模型。",
+      "mode": "no-view",
+      "interval": "1h",
+      "keywords": [
+        "zhup",
+        "新装软件",
+        "新增应用",
+        "更新索引",
+        "刷新应用",
+        "sync apps",
+        "refresh apps"
+      ]
+    }
+  ],
+  "preferences": [
+    {
+      "name": "recognition",
+      "title": "手动识别服务",
+      "description": "日常扫描、zhup 和搜索均离线。仅在操作菜单中确认后发送选中的软件名称。",
+      "type": "dropdown",
+      "required": false,
+      "default": "offline",
+      "data": [
+        {
+          "title": "仅离线词库（默认）",
+          "value": "offline"
+        },
+        {
+          "title": "本机 Ollama",
+          "value": "ollama"
+        },
+        {
+          "title": "Raycast AI",
+          "value": "raycast"
+        },
+        {
+          "title": "自定义 · Chat Completions",
+          "value": "custom"
+        }
+      ]
+    },
+    {
+      "name": "endpoint",
+      "title": "自定义接口地址",
+      "type": "textfield",
+      "required": false,
+      "placeholder": "https://example.com/v1/chat/completions",
+      "description": "自定义服务的完整 HTTPS 地址，也支持本机 HTTP。"
+    },
+    {
+      "name": "apiKey",
+      "title": "自定义 API Key",
+      "type": "password",
+      "required": false,
+      "description": "仅发送给上面指定的自定义接口。"
+    },
+    {
+      "name": "model",
+      "title": "模型名称",
+      "type": "textfield",
+      "required": false,
+      "description": "自定义服务必填。本机 Ollama 默认使用 qwen2.5:7b。"
+    }
+  ],
+  "scripts": {
+    "build": "ray build -e dist -o dist",
+    "dev": "ray develop",
+    "check": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "format": "prettier --write src tests package.json tsconfig.json",
+    "bundle": "ray bundle",
+    "install:raycast": "ray build -e dist",
+    "package": "npm run check && npm test && npm run build && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@raycast/api": "^2.16.2",
+    "pinyin-pro": "^3.29.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "esbuild": "0.28.2",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "version": "1.1.0",
+  "private": true,
+  "homepage": "https://github.com/Griffonage/zh-app-finder",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Griffonage/zh-app-finder.git"
+  }
+}
