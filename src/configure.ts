@@ -1,5 +1,2 @@
-import { openExtensionPreferences } from "@raycast/api";
-
-export default async function configure() {
-  await openExtensionPreferences();
-}
+// Keep both command names and existing Raycast aliases on the same form.
+export { default } from "./model-settings";

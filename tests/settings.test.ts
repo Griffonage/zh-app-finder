@@ -176,7 +176,6 @@ test("原生设置默认开启双开关，切换和重启更新后不发送存�
   for (const native of [
     { automaticUpdates: false },
     { recognizeNew: false },
-    { indexProvider: "offline" as const },
   ]) {
     const off = nativeOptions(native, initial, 200);
     assert.equal(off.autoSince, undefined);
@@ -189,10 +188,12 @@ test("原生设置默认开启双开关，切换和重启更新后不发送存�
     model: "demo",
     endpoint: "https://example.org",
   };
-  assert.deepEqual(nativeOptions({ indexProvider: "custom" }, custom), custom);
-  assert.deepEqual(nativeOptions({}, custom, 300), {
-    ...defaults,
-    autoSince: 300,
+  // 服务与密钥归表单管理，原生开关只调整调度，授权起点保持不变。
+  assert.deepEqual(nativeOptions({}, custom, 300), custom);
+  // 调度开关不再改变识别服务或已保存的密钥。
+  assert.deepEqual(nativeOptions({ updateMinutes: "24" }, custom), {
+    ...custom,
+    minutes: 24,
   });
 });
 

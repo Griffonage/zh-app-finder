@@ -263,11 +263,13 @@ export default function FindApps() {
     if (filter && (!groups.has(a) || (b && !groups.get(a)?.has(b))))
       setFilter("");
   }, [groups, filter]);
-  const results = useMemo(
-    () => search(items, query, filter),
-    [items, query, filter],
-  );
   const dir = environment.supportPath;
+  const reviewing = query.trim() === "待识别";
+  const results = useMemo(() => {
+    if (!reviewing) return search(items, query, filter);
+    const eligible = candidates(dir, rows);
+    return items.filter(({ row }) => eligible.has(row.path));
+  }, [items, query, filter, reviewing, dir, rows, privacyVersion]);
   const blockedApps = useMemo(
     () => new Set(rows.filter((r) => isPrivate(dir, r)).map((r) => r.path)),
     [dir, rows, privacyVersion],
@@ -311,19 +313,16 @@ export default function FindApps() {
           onAction={() => recognize()}
         />
       )}
+      <Action.Push
+        title="识别服务与模型设置"
+        icon={Icon.Gear}
+        target={<ModelSettings onSaved={reload} />}
+      />
       <Action
-        title="识别与更新设置"
+        title="自动更新与后台识别设置"
         icon={Icon.Gear}
         onAction={openExtensionPreferences}
       />
-      {(settings?.recognition === "custom" ||
-        settings?.recognition === "ollama") && (
-        <Action.Push
-          title="模型参数"
-          icon={Icon.Gear}
-          target={<ModelSettings onSaved={reload} />}
-        />
-      )}
       <Action
         title="清除本地索引"
         icon={Icon.Trash}
@@ -373,7 +372,9 @@ export default function FindApps() {
       onSearchTextChange={setQuery}
       searchBarPlaceholder="搜功能或拼音，如 抓包、zhuabao · 新装软件按 ⌘ R"
       searchBarAccessory={
-        <Filters groups={groups} value={filter} onChange={setFilter} />
+        reviewing ? undefined : (
+          <Filters groups={groups} value={filter} onChange={setFilter} />
+        )
       }
     >
       {query.trim().toLowerCase() === "zhset" ? (
@@ -383,8 +384,12 @@ export default function FindApps() {
           icon={Icon.Gear}
           actions={
             <ActionPanel>
+              <Action.Push
+                title="打开识别服务设置"
+                target={<ModelSettings onSaved={reload} />}
+              />
               <Action
-                title="打开插件设置"
+                title="自动更新与后台识别设置"
                 onAction={openExtensionPreferences}
               />
             </ActionPanel>
@@ -394,7 +399,13 @@ export default function FindApps() {
         <List.EmptyView
           icon={busy ? Icon.Clock : Icon.MagnifyingGlass}
           title={
-            busy ? "正在查找应用…" : query ? "没有匹配的应用" : "暂无可用应用"
+            busy
+              ? "正在查找应用…"
+              : reviewing
+                ? "没有待识别的应用"
+                : query
+                  ? "没有匹配的应用"
+                  : "暂无可用应用"
           }
           description={
             warning ||
@@ -405,13 +416,18 @@ export default function FindApps() {
           actions={<ActionPanel>{common}</ActionPanel>}
         />
       ) : (
-        <List.Section title={`${results.length} 款应用`} subtitle={status}>
+        <List.Section
+          title={`${results.length} 款应用`}
+          subtitle={reviewing ? "待识别 · ⌘ K 可禁止识别，⌘ R 更新" : status}
+        >
           {results.map(({ row, group }) => {
             const { path, info, name } = row;
             const blocked = blockedApps.has(row.path);
-            const title = info.zh.toLowerCase().startsWith(name.toLowerCase())
-              ? info.zh
-              : name + " · " + info.zh;
+            const title = reviewing
+              ? publicName(row)!
+              : info.zh.toLowerCase().startsWith(name.toLowerCase())
+                ? info.zh
+                : name + " · " + info.zh;
             return (
               <List.Item
                 key={path}

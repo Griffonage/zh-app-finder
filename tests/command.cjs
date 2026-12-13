@@ -94,17 +94,26 @@ const run = () => m.exports.default({});
     await run();
     assert.equal(asks, 1);
     assert.match(messages.at(-1), /无需识别/);
-    prefs = { indexProvider: "offline" };
+    stored["zhapp-settings-v2"] = JSON.stringify({
+      recognition: "offline",
+      automatic: true,
+      minutes: 10,
+    });
     apps.push({ name: "Before", path: "/Applications/Before.app" });
     await run();
     assert.equal(asks, 1);
     provider.environment.launchType = "back";
-    prefs = { indexProvider: "raycast", automaticUpdates: false };
+    stored["zhapp-settings-v2"] = JSON.stringify({
+      recognition: "raycast",
+      automatic: true,
+      minutes: 10,
+    });
+    prefs = { automaticUpdates: false };
     stored["zhapp-last-scan-v2"] = 0;
     const paused = scans;
     await run();
     assert.equal(scans, paused);
-    prefs = { indexProvider: "raycast", updateMinutes: "10" };
+    prefs = { updateMinutes: "10" };
     stored["zhapp-last-scan-v2"] = Date.now();
     await run();
     assert.ok(JSON.parse(stored["zhapp-settings-v2"]).autoSince);
@@ -150,7 +159,9 @@ const run = () => m.exports.default({});
     assert.equal(asks, before);
     assert.equal(prompts.length, 3);
     assert.match(prompts.at(-1).title, /54/);
-    assert.match(prompts.at(-1).message, /ManualTool52/);
+    assert.match(prompts.at(-1).message, /ManualTool0/);
+    assert.match(prompts.at(-1).message, /等 54 款/);
+    assert.doesNotMatch(prompts.at(-1).message, /ManualTool52/);
     approved = true;
     const request = "00000000-1111-2222-3333-444444444444";
     await m.exports.default({ launchContext: { request } });

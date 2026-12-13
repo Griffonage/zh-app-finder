@@ -144,37 +144,31 @@ export function candidates(
 }
 
 export type NativeSettings = {
-  indexProvider?: Provider;
   automaticUpdates?: boolean;
   updateMinutes?: string;
   recognizeNew?: boolean;
 };
 
-// Native preferences are authoritative. Retain credentials only for the
-// same service and never send an existing backlog to a newly selected one.
+// The form owns the service and secrets. Raycast's native switches control
+// scheduling only. Older installs already persisted the effective service.
 export function nativeOptions(
   native: NativeSettings,
   old: Options,
   now = Date.now(),
 ): Options {
-  const recognition = native.indexProvider ?? defaults.recognition;
-  if (!Object.hasOwn(names, recognition))
-    throw Error("请在 zhset 选择识别服务");
-  const same = recognition === old.recognition;
   const raw = native.updateMinutes?.trim() ?? "";
   const minutes =
     /^\d+$/.test(raw) && Number(raw) >= 1 && Number(raw) <= 1440
       ? Number(raw)
       : defaults.minutes;
   const automatic = native.automaticUpdates ?? defaults.automatic;
-  const out: Options = { recognition, automatic, minutes };
-  if (same && recognition === "custom") {
-    out.endpoint = old.endpoint;
-    out.apiKey = old.apiKey;
-  }
-  if (same && (recognition === "custom" || recognition === "ollama"))
-    out.model = old.model;
-  if (automatic && recognition !== "offline" && (native.recognizeNew ?? true))
-    out.autoSince = (same && old.autoSince) || now;
+  const out = { ...old, automatic, minutes };
+  if (
+    automatic &&
+    old.recognition !== "offline" &&
+    (native.recognizeNew ?? true)
+  )
+    out.autoSince = old.autoSince || now;
+  else delete out.autoSince;
   return out;
 }

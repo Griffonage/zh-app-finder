@@ -33,7 +33,7 @@
     {
       "name": "sync-apps",
       "title": "更新应用索引",
-      "description": "默认每 10 分钟检查一次。手动更新按所选服务识别，发送前预览应用名。",
+      "description": "定时检查新增应用。手动更新先预览，本机完整清单可在 Zhapp 搜「待识别」查看。",
       "mode": "no-view",
       "interval": "1m",
       "keywords": [
@@ -49,8 +49,8 @@
     {
       "name": "configure",
       "title": "Zhset",
-      "description": "切换 Raycast AI、本地词库、Ollama 或自定义服务，设置自动更新间隔。",
-      "mode": "no-view",
+      "description": "选择识别服务，直接填写自定义接口、密钥和模型。按 ⌘ U 打开更新设置。",
+      "mode": "view",
       "keywords": [
         "zhset",
         "识别与更新设置",
@@ -63,7 +63,7 @@
     {
       "name": "model-settings",
       "title": "Zhmodel 模型参数",
-      "description": "选择自定义 AI 或 Ollama 后填写模型参数。切换服务请使用 Zhset。",
+      "description": "与 Zhset 共用识别服务表单。选自定义 AI 即可填写接口地址、密钥和模型。",
       "mode": "view",
       "keywords": [
         "zhmodel",
@@ -95,7 +95,7 @@
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   },
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "homepage": "https://github.com/Griffonage/zh-app-finder",
   "repository": {
@@ -104,37 +104,11 @@
   },
   "preferences": [
     {
-      "name": "indexProvider",
-      "type": "dropdown",
-      "title": "识别服务",
-      "description": "选自定义 AI 或 Ollama 后，运行 zhmodel 填写模型参数。切换服务后将清除旧密钥。",
-      "required": false,
-      "default": "raycast",
-      "data": [
-        {
-          "title": "Raycast AI",
-          "value": "raycast"
-        },
-        {
-          "title": "本地词库（离线）",
-          "value": "offline"
-        },
-        {
-          "title": "本机 Ollama",
-          "value": "ollama"
-        },
-        {
-          "title": "自定义 AI",
-          "value": "custom"
-        }
-      ]
-    },
-    {
       "name": "automaticUpdates",
       "type": "checkbox",
       "title": "自动更新",
       "label": "定期更新应用索引",
-      "description": "请同时开启「更新应用索引」命令的 Background Refresh。关闭后仍可手动运行 zhup。",
+      "description": "识别服务与 API Key 请在 Raycast 运行 zhset 设置。定时检查需要启用「更新应用索引」的 Background Refresh。",
       "required": false,
       "default": true
     },

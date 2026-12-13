@@ -29,7 +29,7 @@ export function configuration(settings: Options = defaults) {
     return {
       engine: undefined,
       label,
-      warning: "请运行 zhmodel 填写或检查模型参数",
+      warning: "请运行 zhset 填写或检查模型参数",
     };
   }
 }
@@ -55,13 +55,26 @@ export function confirmRecognition(
   approved: ReadonlyMap<string, string>,
   refreshed = false,
 ) {
+  // The alert has no scroll area. Bound both the example count and the text,
+  // never the set that the user can approve.
+  const sample: string[] = [];
+  for (const name of approved.values()) {
+    if (sample.length === 3 || [...sample, name].join("、").length > 42) break;
+    sample.push(name);
+  }
+  const hidden = approved.size - sample.length;
+  const summary =
+    sample.join("、") +
+    (hidden && sample.length ? ` 等 ${approved.size} 款` : "");
   return confirmAlert({
-    title: `允许识别这 ${approved.size} 款应用？`,
+    title: `允许识别全部 ${approved.size} 款应用？`,
     message: [
-      destination + " · 仅本次，可能产生多次请求",
-      [...approved.values()].join("、"),
-      refreshed ? "取消仍保留本机更新。" : "应用名称本身可能涉及隐私。",
-    ].join("\n"),
+      "仅发送应用名至 " + destination,
+      summary,
+      hidden ? "完整清单可在 zhapp 搜「待识别」查看。" : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
     primaryAction: { title: "确认识别" },
     dismissAction: { title: refreshed ? "仅更新本机" : "取消" },
   });
