@@ -37,6 +37,7 @@ export function load(dir: string): Snapshot {
             typeof r.source === "string" &&
             (!r.localizedName || typeof r.localizedName === "string") &&
             (!r.bundleId || typeof r.bundleId === "string") &&
+            (!r.systemCategory || typeof r.systemCategory === "string") &&
             (!r.source || validate(r.info)),
         )
         .map((r: Cached) => ({
@@ -66,11 +67,20 @@ export function merge(old: Cached[], apps: App[]): Cached[] {
       : app.bundleId
         ? byBundle.get(app.bundleId)
         : undefined;
-    return {
+    const enriched = {
       ...app,
+      localizedName: /\p{Script=Han}/u.test(app.localizedName || "")
+        ? app.localizedName
+        : /\p{Script=Han}/u.test(cached?.localizedName || "")
+          ? cached?.localizedName
+          : app.localizedName || cached?.localizedName,
+      systemCategory: app.systemCategory || cached?.systemCategory,
+    };
+    return {
+      ...enriched,
       bundleId: app.bundleId || (same ? previous.bundleId : undefined),
       source: cached?.source || "",
-      info: cached?.source ? cached.info : defaultInfo(app),
+      info: cached?.source ? cached.info : defaultInfo(enriched),
       retry: cached?.retry,
       discoveredAt: cached
         ? cached.discoveredAt

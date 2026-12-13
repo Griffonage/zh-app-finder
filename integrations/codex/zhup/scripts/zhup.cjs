@@ -1,14 +1,15 @@
 "use strict";
 
 // scripts/agent-entry.ts
-var import_node_os2 = require("node:os");
-var import_node_path5 = require("node:path");
-var import_node_fs4 = require("node:fs");
+var import_node_crypto5 = require("node:crypto");
+var import_node_os3 = require("node:os");
+var import_node_path7 = require("node:path");
+var import_node_fs5 = require("node:fs");
 
 // src/agent.ts
 var import_node_crypto3 = require("node:crypto");
 var import_node_fs3 = require("node:fs");
-var import_node_path4 = require("node:path");
+var import_node_path5 = require("node:path");
 
 // src/scan.ts
 var import_node_os = require("node:os");
@@ -36,8 +37,8 @@ async function scan(registered, locations = roots) {
       return;
     }
     if (depth > 10) return;
-    const files = await (0, import_promises.readdir)(path, { withFileTypes: true }).catch(() => []);
-    for (const f of files) {
+    const files2 = await (0, import_promises.readdir)(path, { withFileTypes: true }).catch(() => []);
+    for (const f of files2) {
       if (f.name.startsWith(".") || /\.(?:framework|bundle|plugin|xcodeproj|pkg|kext|photoslibrary|dSYM)$/i.test(
         f.name
       ) || f.name === "node_modules")
@@ -164,6 +165,24 @@ video VLC;IINA;mpv;QuickTime Player|视频播放器|播放本地视频和音频|
 music Music;Spotify;Vox|音乐播放器|听歌和管理播放列表|音乐 听歌
 plan Calendar;Fantastical;BusyCal|日历|查看日期和规划日程|日历 日程
 files Finder|访达|浏览和整理本地文件|文件 文件夹 文件管理
+files Disk Utility|磁盘工具|查看、分区和管理本地磁盘|磁盘 硬盘 格式化
+system Console|控制台|查看系统与应用日志|日志 崩溃报告
+system Font Book|字体册|安装和管理字体|字体 字库
+system Automator|自动操作|创建可重复使用的工作流程|自动化 工作流
+auto Shortcuts|快捷指令|编排操作并运行自动化任务|快捷指令 自动化
+files Time Machine|时间机器|备份与恢复文件|备份 恢复
+life Maps|地图|查找地点与规划路线|地图 导航 路线
+life Weather|天气|查看天气预报和气温|预报 天气
+life Clock|时钟|设置闹钟和倒计时|时钟 闹钟 计时器
+plan Reminders|提醒事项|记录待办并设置提醒|提醒 待办 清单
+mail Contacts|通讯录|管理联系人及联系方式|联系人 电话簿
+chat Messages|信息|收发短信和即时消息|消息 短信
+note TextEdit|文本编辑|编辑纯文本与富文本文件|文本 写字 记事本
+read Books|图书|阅读电子书和 PDF|阅读 电子书
+read Dictionary|词典|查询词义和翻译|词典 字典 查词
+image Photos|照片|整理和编辑照片与视频|相册 图片 照片
+av Voice Memos|语音备忘录|录制、修剪和收听语音|录音 语音
+av QuickTime Player X|音视频播放器|播放视频并录制屏幕|视频 播放器 录屏
 life Calculator|计算器|进行数学计算与单位换算|计算器 计算 数学
 system App Store|应用商店|浏览、安装和更新应用|商店 下载 应用更新
 system System Settings;System Preferences|系统设置|更改系统偏好和设备配置|设置 偏好
@@ -183,11 +202,38 @@ for (const row of data.trim().split("\n")) {
     });
   }
 }
+var systemKeywords = {
+  "developer-tools": "开发工具 编程",
+  business: "商务 办公",
+  education: "教育 学习",
+  entertainment: "娱乐",
+  finance: "金融 财务",
+  games: "游戏",
+  "graphics-design": "图形设计 设计",
+  "healthcare-fitness": "健康 健身",
+  lifestyle: "生活",
+  medical: "医疗",
+  music: "音乐 音频",
+  news: "新闻 资讯",
+  photography: "摄影 图片",
+  productivity: "效率 办公",
+  reference: "参考 资料",
+  "social-networking": "社交 通讯",
+  sports: "体育",
+  travel: "旅行",
+  utilities: "实用工具 工具",
+  video: "视频 影音",
+  weather: "天气",
+  books: "图书 阅读",
+  navigation: "导航 地图"
+};
 function defaultInfo(app) {
+  const key2 = app.systemCategory?.replace(/^public\.app-category\./, "") || "";
+  const hints = Object.hasOwn(systemKeywords, key2) ? systemKeywords[key2].split(" ") : [];
   return entries.get(stem(app.path).toLowerCase()) ?? entries.get(app.name.toLowerCase()) ?? {
     zh: app.localizedName || app.name,
-    desc: "未分类 · 可在操作菜单中单独识别",
-    tags: [],
+    desc: hints.length ? "系统类别 · " + hints[0] : "未分类 · 可在操作菜单中单独识别",
+    tags: hints,
     cat: "other"
   };
 }
@@ -277,22 +323,108 @@ function parseReply(text, count) {
         continue;
       }
       seen.add(id);
-      const info = validate(raw);
-      if (info) valid.set(id, info);
+      const info2 = validate(raw);
+      if (info2) valid.set(id, info2);
     }
   } catch {
   }
   return valid;
 }
 
+// src/mac-apps.ts
+var import_node_child_process = require("node:child_process");
+var import_node_util = require("node:util");
+var import_node_os2 = require("node:os");
+var import_node_path3 = require("node:path");
+var import_promises2 = require("node:fs/promises");
+var run = (0, import_node_util.promisify)(import_node_child_process.execFile);
+var han2 = (s) => !!s && new RegExp("\\p{Script=Han}", "u").test(s);
+var clean2 = (s) => typeof s === "string" && s.length < 180 && !/[\p{Cc}\p{Cf}<>/]/u.test(s) ? s.trim() : void 0;
+async function plist(root, rel) {
+  try {
+    const path = (0, import_node_path3.join)(root, rel);
+    const st = await (0, import_promises2.lstat)(path);
+    if (!st.isFile() || st.size > 4e6 || !(await (0, import_promises2.realpath)(path)).startsWith(root + "/"))
+      return;
+    const { stdout } = await run(
+      "/usr/bin/plutil",
+      ["-convert", "json", "-o", "-", "--", path],
+      { encoding: "utf8", timeout: 2500, maxBuffer: 5e6 }
+    );
+    return JSON.parse(stdout);
+  } catch {
+    return;
+  }
+}
+async function readMetadata(app) {
+  try {
+    const root = await (0, import_promises2.realpath)(app.path);
+    const info2 = await plist(root, "Contents/Info.plist");
+    const id = clean2(info2?.CFBundleIdentifier);
+    if (id) app.bundleId = id;
+    const category = clean2(info2?.LSApplicationCategoryType);
+    if (category) app.systemCategory = category;
+    if (han2(app.localizedName)) return;
+    for (const locale of [
+      "zh-Hans",
+      "zh_CN",
+      "zh-Hans_CN",
+      "zh-Hant",
+      "zh_TW",
+      "zh"
+    ]) {
+      const labels = await plist(
+        root,
+        "Contents/Resources/" + locale + ".lproj/InfoPlist.strings"
+      );
+      const label2 = [labels?.CFBundleDisplayName, labels?.CFBundleName].map(clean2).find(han2);
+      if (label2) {
+        app.localizedName = label2;
+        return;
+      }
+    }
+    const label = [info2?.CFBundleDisplayName, info2?.CFBundleName].map(clean2).find(han2);
+    if (label) app.localizedName = label;
+  } catch {
+  }
+}
+async function spotlight() {
+  try {
+    const { stdout } = await run(
+      "/usr/bin/mdfind",
+      [
+        "-0",
+        "-onlyin",
+        (0, import_node_os2.homedir)(),
+        'kMDItemContentType == "com.apple.application-bundle"'
+      ],
+      { encoding: "utf8", maxBuffer: 4e6, timeout: 5e3 }
+    );
+    return stdout.split("\0").filter(
+      (path) => visible(path) && path.startsWith((0, import_node_os2.homedir)() + "/") && !path.startsWith((0, import_node_path3.join)((0, import_node_os2.homedir)(), "Library") + "/") && !/\/(?:\.|node_modules\/|[^/]+\.(?:xcodeproj|xcarchive|photoslibrary)\/)/i.test(
+        path.slice((0, import_node_os2.homedir)().length)
+      )
+    ).map((path) => ({ path, name: stem(path) }));
+  } catch {
+    return [];
+  }
+}
+async function discoverLocal(old) {
+  const apps = await scan([...await spotlight(), ...old]);
+  for (let i = 0; i < apps.length; i += 8) {
+    await Promise.all(apps.slice(i, i + 8).map(readMetadata));
+  }
+  return apps;
+}
+
 // src/storage.ts
 var import_node_fs2 = require("node:fs");
-var import_node_path3 = require("node:path");
+var import_node_path4 = require("node:path");
 var import_node_crypto2 = require("node:crypto");
-var pathFor = (dir) => (0, import_node_path3.join)(dir, "apps-v1.json");
-function resolvedInfo(app, info) {
-  if (!info) return defaultInfo(app);
-  return info.cat === "other" ? { ...info, cat: defaultInfo(app).cat } : info;
+var pathFor = (dir) => (0, import_node_path4.join)(dir, "apps-v1.json");
+function resolvedInfo(app, info2) {
+  if (!info2) return defaultInfo(app);
+  return info2.cat === "other" ? { ...info2, cat: defaultInfo(app).cat } : info2;
 }
 function load(dir) {
   try {
@@ -300,7 +432,7 @@ function load(dir) {
     if (!Array.isArray(data2.rows)) throw Error();
     return {
       rows: data2.rows.filter(
-        (r) => typeof r?.path === "string" && visible(r.path) && typeof r.name === "string" && typeof r.source === "string" && (!r.localizedName || typeof r.localizedName === "string") && (!r.bundleId || typeof r.bundleId === "string") && (!r.source || validate(r.info))
+        (r) => typeof r?.path === "string" && visible(r.path) && typeof r.name === "string" && typeof r.source === "string" && (!r.localizedName || typeof r.localizedName === "string") && (!r.bundleId || typeof r.bundleId === "string") && (!r.systemCategory || typeof r.systemCategory === "string") && (!r.source || validate(r.info))
       ).map((r) => ({
         ...r,
         info: resolvedInfo(r, r.source ? validate(r.info) : void 0)
@@ -320,11 +452,16 @@ function merge(old, apps) {
     const previous = byPath.get(app.path);
     const same = previous && (!previous.bundleId || !app.bundleId || previous.bundleId === app.bundleId);
     const cached = same ? previous : app.bundleId ? byBundle.get(app.bundleId) : void 0;
-    return {
+    const enriched = {
       ...app,
+      localizedName: new RegExp("\\p{Script=Han}", "u").test(app.localizedName || "") ? app.localizedName : new RegExp("\\p{Script=Han}", "u").test(cached?.localizedName || "") ? cached?.localizedName : app.localizedName || cached?.localizedName,
+      systemCategory: app.systemCategory || cached?.systemCategory
+    };
+    return {
+      ...enriched,
       bundleId: app.bundleId || (same ? previous.bundleId : void 0),
       source: cached?.source || "",
-      info: cached?.source ? cached.info : defaultInfo(app),
+      info: cached?.source ? cached.info : defaultInfo(enriched),
       retry: cached?.retry,
       discoveredAt: cached ? cached.discoveredAt : old.length ? Date.now() : void 0
     };
@@ -341,7 +478,7 @@ async function synchronize({
   update
 }) {
   (0, import_node_fs2.mkdirSync)(dir, { recursive: true, mode: 448 });
-  const lock = (0, import_node_path3.join)(dir, "sync.lock"), token = (0, import_node_crypto2.randomUUID)();
+  const lock = (0, import_node_path4.join)(dir, "sync.lock"), token = (0, import_node_crypto2.randomUUID)();
   try {
     if (Date.now() - (0, import_node_fs2.statSync)(lock).mtimeMs > 12e4) (0, import_node_fs2.unlinkSync)(lock);
   } catch {
@@ -405,9 +542,9 @@ async function synchronize({
         );
         const valid = parseReply(reply, batch.length);
         batch.forEach((row, id) => {
-          const info = valid.get(id);
-          if (info) {
-            row.info = resolvedInfo(row, info);
+          const info2 = valid.get(id);
+          if (info2) {
+            row.info = resolvedInfo(row, info2);
             row.source = engine.name;
             delete row.retry;
             generated++;
@@ -446,12 +583,12 @@ async function runAgent({ dir, mode, input, discover }) {
   if (!["sync", "new", "unknown", "apply"].includes(mode))
     throw Error("invalid mode");
   let result;
-  const ticketPath = (0, import_node_path4.join)(dir, leaseFile);
+  const ticketPath = (0, import_node_path5.join)(dir, leaseFile);
   const response = await synchronize({
     dir,
     // Keep apps registered outside the standard directories. Re-check on disk
     // under the same lock that protects Raycast's cache.
-    discover: discover ?? (async () => scan(load(dir).rows)),
+    discover: discover ?? (async () => discoverLocal(load(dir).rows)),
     apply(rows) {
       if (mode === "apply") {
         if (!input || input.length > 32e3 || !(0, import_node_fs3.existsSync)(ticketPath))
@@ -466,13 +603,13 @@ async function runAgent({ dir, mode, input, discover }) {
         );
         if (updates.size !== data2.items.length) throw Error("invalid metadata");
         const targets = [];
-        for (const [id, info] of updates) {
+        for (const [id, info2] of updates) {
           const r = rows.find((row) => fingerprint(row) === active.ids[id]);
           if (!r || !eligible(dir, r)) throw Error("index changed");
-          targets.push([r, info]);
+          targets.push([r, info2]);
         }
-        for (const [r, info] of targets) {
-          r.info = info;
+        for (const [r, info2] of targets) {
+          r.info = info2;
           r.source = "用户授权的 AI 助手";
           delete r.retry;
         }
@@ -515,42 +652,242 @@ async function runAgent({ dir, mode, input, discover }) {
   return result;
 }
 
-// scripts/agent-entry.ts
+// src/install.ts
+var import_node_crypto4 = require("node:crypto");
+var import_node_child_process2 = require("node:child_process");
+var import_node_fs4 = require("node:fs");
+var import_node_path6 = require("node:path");
+var import_promises3 = require("node:timers/promises");
+var extensionName = "zh-app-finder";
 function hasExtension(ext) {
   try {
-    if (!(0, import_node_fs4.existsSync)((0, import_node_path5.join)(ext, "sync-apps.js")) || !(0, import_node_fs4.existsSync)((0, import_node_path5.join)(ext, "find-apps.js")))
-      return false;
-    const manifest = JSON.parse(
-      (0, import_node_fs4.readFileSync)((0, import_node_path5.join)(ext, "package.json"), "utf8")
-    );
-    return manifest.preferences?.some(
+    const pkg = JSON.parse((0, import_node_fs4.readFileSync)((0, import_node_path6.join)(ext, "package.json"), "utf8"));
+    return pkg.name === extensionName && pkg.preferences?.some(
       (p) => p.name === "recognition"
+    ) && ["sync-apps.js", "find-apps.js"].every(
+      (f) => (0, import_node_fs4.lstatSync)((0, import_node_path6.join)(ext, f)).isFile()
     );
   } catch {
     return false;
   }
 }
-async function main() {
-  const ext = (0, import_node_path5.join)((0, import_node_os2.homedir)(), ".config/raycast/extensions/zh-app-finder");
-  if (process.platform !== "darwin" || !hasExtension(ext)) {
-    console.error(
-      "需要在 Mac 上导入中文找应用 v1.1+。请按 SKILL.md 的安装指引下载并解压 zh-app-finder.zip，在 Raycast 运行 Import Extension，选择 zh-app-finder 文件夹，再运行 zhapp 验证。"
+var checksum = (b) => (0, import_node_crypto4.createHash)("sha256").update(b).digest("hex");
+var files = [
+  "package.json",
+  "plugin.json",
+  "sync-apps.js",
+  "find-apps.js",
+  "assets/icon.png",
+  "LICENSE",
+  "THIRD-PARTY-LICENSE.txt"
+];
+var info = (path) => (0, import_node_fs4.lstatSync)(path, { throwIfNoEntry: false });
+function installExtension(root, archive, expected, subdir = "extensions") {
+  if (checksum(archive) !== expected) throw Error("archive");
+  const target = (0, import_node_path6.join)(root, subdir, extensionName);
+  const existing = info(target);
+  if (existing) {
+    if (!existing.isDirectory() || (0, import_node_fs4.existsSync)((0, import_node_path6.join)(target, "cli.pid")))
+      throw Error("conflict");
+    const manifest = JSON.parse(
+      (0, import_node_fs4.readFileSync)((0, import_node_path6.join)(target, "package.json"), "utf8")
     );
+    if (manifest.name !== extensionName || manifest.author !== "griffonage")
+      throw Error("conflict");
+  }
+  (0, import_node_fs4.mkdirSync)(root, { recursive: true, mode: 448 });
+  const work = (0, import_node_fs4.mkdtempSync)((0, import_node_path6.join)(root, ".zhup-"));
+  try {
+    const zip = (0, import_node_path6.join)(work, "bundle.zip");
+    (0, import_node_fs4.writeFileSync)(zip, archive, { flag: "wx", mode: 384 });
+    (0, import_node_child_process2.execFileSync)("/usr/bin/unzip", ["-q", zip, "-d", work], {
+      stdio: "ignore",
+      env: { PATH: "/usr/bin:/bin" }
+    });
+    const stage = (0, import_node_path6.join)(work, extensionName);
+    if (!hasExtension(stage)) throw Error("invalid extension");
+    const signatures = files.map((f) => checksum((0, import_node_fs4.readFileSync)((0, import_node_path6.join)(stage, f))));
+    const matches = () => files.every(
+      (f, i) => info((0, import_node_path6.join)(target, f))?.isFile() && checksum((0, import_node_fs4.readFileSync)((0, import_node_path6.join)(target, f))) === signatures[i]
+    );
+    if (existing && matches()) return "current";
+    if (existing) {
+      const version = (dir) => String(
+        JSON.parse((0, import_node_fs4.readFileSync)((0, import_node_path6.join)(dir, "package.json"), "utf8")).version
+      );
+      if (version(target).localeCompare(version(stage), "en", { numeric: true }) > 0)
+        throw Error("newer");
+    }
+    (0, import_node_fs4.mkdirSync)((0, import_node_path6.dirname)(target), { recursive: true, mode: 448 });
+    let backup;
+    if (existing) {
+      const parent = (0, import_node_path6.join)(root, "zhup-backups");
+      (0, import_node_fs4.mkdirSync)(parent, { recursive: true, mode: 448 });
+      backup = (0, import_node_path6.join)((0, import_node_fs4.mkdtempSync)((0, import_node_path6.join)(parent, "upgrade-")), extensionName);
+      (0, import_node_fs4.renameSync)(target, backup);
+    }
+    try {
+      (0, import_node_fs4.renameSync)(stage, target);
+      if (!matches()) throw Error("copy");
+    } catch (error) {
+      if (!(0, import_node_fs4.existsSync)(stage)) (0, import_node_fs4.renameSync)(target, stage);
+      if (backup) (0, import_node_fs4.renameSync)(backup, target);
+      throw error;
+    }
+    return backup ? "upgraded" : "installed";
+  } finally {
+    (0, import_node_fs4.rmSync)(work, { recursive: true, force: true });
+  }
+}
+function raycastAvailable(home) {
+  return ["/Applications", (0, import_node_path6.join)(home, "Applications")].some(
+    (p) => (0, import_node_fs4.existsSync)((0, import_node_path6.join)(p, "Raycast.app/Contents/MacOS/Raycast"))
+  ) || !!(0, import_node_child_process2.execFileSync)(
+    "/usr/bin/lsappinfo",
+    ["find", "bundleid=com.raycast.macos"],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+  ).trim();
+}
+async function notifyRaycast(source) {
+  const send = (event) => {
+    const url = "raycast://cli/" + extensionName + "/" + event + "?cwd=" + encodeURIComponent(source) + "&info=";
+    (0, import_node_child_process2.execFileSync)("/usr/bin/open", ["-g", "-b", "com.raycast.macos", url], {
+      stdio: "ignore",
+      timeout: 1e4
+    });
+  };
+  send("start");
+  try {
+    await (0, import_promises3.setTimeout)(800);
+    send("build-start");
+    await (0, import_promises3.setTimeout)(500);
+    send("build-success");
+    await (0, import_promises3.setTimeout)(500);
+  } finally {
+    send("stop");
+  }
+}
+var skillFiles = [
+  "SKILL.md",
+  "LICENSE",
+  "scripts/zhup.cjs",
+  "assets/zh-app-finder.zip"
+];
+function installSkill(home, source, host) {
+  if (host !== "codex" && host !== "claude") throw Error("host");
+  const base = (0, import_node_path6.join)(home, host === "codex" ? ".agents" : ".claude");
+  const parent = (0, import_node_path6.join)(base, "skills");
+  const target = (0, import_node_path6.join)(parent, "zhup");
+  const existing = info(target);
+  if (existing && !existing.isDirectory()) throw Error("conflict");
+  const payload = skillFiles.map(
+    (f) => [f, (0, import_node_fs4.readFileSync)((0, import_node_path6.join)(source, f))]
+  );
+  if (!payload[0][1].toString().startsWith("---\nname: zhup\n"))
+    throw Error("skill");
+  const matches = () => payload.every(
+    ([f, data2]) => info((0, import_node_path6.join)(target, f))?.isFile() && data2.equals((0, import_node_fs4.readFileSync)((0, import_node_path6.join)(target, f)))
+  );
+  if (existing && matches()) return "current";
+  (0, import_node_fs4.mkdirSync)(parent, { recursive: true, mode: 448 });
+  const stage = (0, import_node_fs4.mkdtempSync)((0, import_node_path6.join)(base, ".zhup-"));
+  let backup;
+  try {
+    for (const [file, data2] of payload) {
+      const name = (0, import_node_path6.join)(stage, file);
+      (0, import_node_fs4.mkdirSync)((0, import_node_path6.dirname)(name), { recursive: true, mode: 448 });
+      (0, import_node_fs4.writeFileSync)(name, data2, { mode: 384, flag: "wx" });
+    }
+    if (existing) {
+      const backups = (0, import_node_path6.join)(base, "skill-backups");
+      (0, import_node_fs4.mkdirSync)(backups, { recursive: true, mode: 448 });
+      backup = (0, import_node_path6.join)((0, import_node_fs4.mkdtempSync)((0, import_node_path6.join)(backups, "zhup-")), "zhup");
+      (0, import_node_fs4.renameSync)(target, backup);
+    }
+    try {
+      (0, import_node_fs4.renameSync)(stage, target);
+      if (!matches()) throw Error("skill");
+    } catch (error) {
+      if (!(0, import_node_fs4.existsSync)(stage)) (0, import_node_fs4.renameSync)(target, stage);
+      if (backup) (0, import_node_fs4.renameSync)(backup, target);
+      throw error;
+    }
+    return backup ? "upgraded" : "installed";
+  } finally {
+    (0, import_node_fs4.rmSync)(stage, { recursive: true, force: true });
+  }
+}
+
+// scripts/agent-entry.ts
+async function main() {
+  const home = (0, import_node_os3.homedir)();
+  const root = (0, import_node_path7.join)(home, ".config/raycast");
+  const ext = (0, import_node_path7.join)(root, "extensions", extensionName);
+  const mode = process.argv[2];
+  const dir = (0, import_node_path7.join)(
+    home,
+    "Library/Application Support/com.raycast.macos/extensions",
+    extensionName
+  );
+  if (process.platform !== "darwin" || Number(process.versions.node.split(".")[0]) < 22) {
+    console.error("Requires macOS and Node.js 22+.");
     process.exitCode = 2;
     return;
   }
-  const mode = process.argv[2];
-  const input = mode === "apply" ? (0, import_node_fs4.readFileSync)(0, "utf8") : void 0;
-  const dir = (0, import_node_path5.join)(
-    (0, import_node_os2.homedir)(),
-    "Library/Application Support/com.raycast.macos/extensions/zh-app-finder"
-  );
+  if (mode === "setup") {
+    const bundle = (0, import_node_fs5.readFileSync)((0, import_node_path7.join)(__dirname, "../assets/zh-app-finder.zip"));
+    if ((0, import_node_crypto5.createHash)("sha256").update(bundle).digest("hex") !== "39f633f4bc0aa04cdaaab656f38663ed4446c6140772b79a6a69d7c56ecfd0ba")
+      throw Error("archive");
+    const skill = process.argv[3] ? installSkill(home, (0, import_node_path7.join)(__dirname, ".."), process.argv[3]) : "in-place";
+    if (!raycastAvailable(home)) {
+      console.error("Install or open Raycast for Mac first, then retry setup.");
+      process.exitCode = 2;
+      return;
+    }
+    const status = installExtension(root, bundle, "39f633f4bc0aa04cdaaab656f38663ed4446c6140772b79a6a69d7c56ecfd0ba");
+    installExtension(root, bundle, "39f633f4bc0aa04cdaaab656f38663ed4446c6140772b79a6a69d7c56ecfd0ba", "zhup-source");
+    const counts = await runAgent({ dir, mode: "sync" });
+    const rows = load(dir).rows;
+    if (!rows.length || !counts || !("indexed" in counts) || counts.indexed !== rows.length)
+      throw Error("index");
+    const chinese = rows.filter(
+      (r) => /[\p{Script=Han}]/u.test(r.info.zh)
+    ).length;
+    try {
+      await notifyRaycast((0, import_node_path7.join)(root, "zhup-source", extensionName));
+    } catch {
+      console.error(
+        "Extension files and index written. Raycast did not accept the refresh request. Open Raycast and retry setup."
+      );
+      process.exitCode = 3;
+      return;
+    }
+    console.log(
+      JSON.stringify({
+        skill,
+        extension: status,
+        chineseSearch: rows.filter(
+          (r) => new RegExp("\\p{Script=Han}", "u").test([r.info.zh, ...r.info.tags].join(""))
+        ).length,
+        refreshRequested: true,
+        ...counts,
+        chinese
+      })
+    );
+    return;
+  }
+  if (!hasExtension(ext)) {
+    console.error("Raycast extension missing or outdated. Ask for zhup setup.");
+    process.exitCode = 2;
+    return;
+  }
+  const input = mode === "apply" ? (0, import_node_fs5.readFileSync)(0, "utf8") : void 0;
   const result = await runAgent({ dir, mode, input });
   console.log(JSON.stringify(result));
 }
-main().catch(() => {
-  console.error(
-    "No update confirmed. Check the command, privacy settings, lock or batch expiry."
-  );
+main().catch((err) => {
+  const code = err instanceof Error ? err.message : "";
+  const reason = code === "archive" ? "Archive checksum mismatch." : code === "conflict" ? "Conflicting or active extension." : code === "newer" ? "Newer extension installed." : "Check installation, lock, permissions or batch expiry.";
+  console.error("No update confirmed. " + reason);
   process.exitCode = 1;
 });

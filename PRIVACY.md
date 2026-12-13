@@ -2,7 +2,11 @@
 
 [简体中文首页](README.md) · [English guide](README.en.md)
 
-## 本机扫描
+## 一键安装与本机扫描
+
+复制一键安装指令表示同意在这台 Mac 安装技能、安装插件并离线建立索引。助手先从 GitHub 或 Gitee 下载发行包，下载服务可获取常规网络请求信息。校验通过后，安装程序从包内读取插件，在本机完成安装并请求 Raycast 注册命令。安装程序不会上传应用名单。若仅复制技能文件且不运行 setup，则不扫描。
+
+技能使用常见应用目录、缓存的应用路径和 Spotlight 在个人目录内的应用包结果。它读取应用包中的标识、系统类别、中文显示名称等元数据，以便在软件移动后保留资料。仅输出安装状态和计数。插件文件位于 `~/.config/raycast/extensions/zh-app-finder`，导入副本在 `~/.config/raycast/zhup-source/zh-app-finder`。替换的插件备份在 `~/.config/raycast/zhup-backups`，技能备份在对应宿主的 `~/.agents/skill-backups` 或 `~/.claude/skill-backups`。
 
 打开插件、在 Raycast 运行 `zhup`、按 ⌘ R 和每小时后台任务都只更新本地索引。新版使用新的设置项，旧版的自动联网选项不会沿用。扫描读取应用目录与 Raycast 注册信息，检查应用包是否存在。插件不读取用户文档、剪贴板、浏览记录，不记录搜索词，也不含分析 SDK。Raycast 本身和启动的应用有各自的隐私设置。
 
@@ -10,7 +14,7 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| `apps-v1.json` | 名称、路径、包标识、中文资料、来源、新发现时间与重试信息 |
+| `apps-v1.json` | 名称、路径、包标识、系统类别、中文资料、来源、新发现时间与重试信息 |
 | `private-apps.json` | 禁止识别的应用文件名摘要。相同文件名共用标记，改名后请重新标记。摘要不保证匿名 |
 | `zhup-pending.json` | 技能临时批次、应用指纹和过期时间。15 分钟后拒绝写回，下次导出或清理时替换或删除 |
 | `sync.lock` | 避免并发写入的随机标识 |
@@ -25,6 +29,8 @@
 软件名可能含机构、客户或项目名。两种识别途径都会跳过禁用标记及部分疑似敏感名称，但无法可靠识别全部敏感信息。请先用 ⌘ K → **禁止 AI 识别此应用**。需要逐条核对时，使用插件内预览，避免使用批量 AI 关键词。
 
 ## Local data and optional AI
+
+The full setup prompt authorizes local installation and indexing. GitHub or Gitee receives the normal download request. The archive includes the extension. The installer registers it locally with Raycast and reports only status and counts. A skill-only file copy does not start a scan. The helper checks common locations, previously indexed paths and Spotlight app bundle results in your home folder. It reads bundle IDs, system categories and localized app names from app metadata. Replaced versions are backed up outside the active extension and skill folders.
 
 Opening the extension, manual refresh and background scans update a local, owner-only plaintext index. It includes app names, paths, bundle IDs, metadata, discovery times and retry state. No clipboard, document contents, browsing history, search history or analytics are collected by the extension. The host and launched apps have separate policies.
 

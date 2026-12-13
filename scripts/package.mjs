@@ -45,16 +45,6 @@ function pack(name, files) {
 }
 try {
   mkdirSync("release", { recursive: true });
-  buildSync({
-    entryPoints: ["scripts/agent-entry.ts"],
-    outfile: skill + "/scripts/zhup.cjs",
-    platform: "node",
-    target: "node22",
-    bundle: true,
-    format: "cjs",
-    charset: "utf8",
-    legalComments: "none",
-  });
   const plugin = Object.fromEntries(
     [
       "find-apps.js",
@@ -69,7 +59,23 @@ try {
     LICENSE: "LICENSE",
     "THIRD-PARTY-LICENSE.txt": "THIRD-PARTY-LICENSE.txt",
   });
+  const blob = readFileSync("release/zh-app-finder.zip");
+  mkdirSync(skill + "/assets", { recursive: true });
+  writeFileSync(skill + "/assets/zh-app-finder.zip", blob);
+  writeFileSync(skill + "/LICENSE", readFileSync("LICENSE"));
+  buildSync({
+    entryPoints: ["scripts/agent-entry.ts"],
+    outfile: skill + "/scripts/zhup.cjs",
+    define: { PLUGIN_SHA256: JSON.stringify(digest(blob)) },
+    platform: "node",
+    target: "node22",
+    bundle: true,
+    format: "cjs",
+    charset: "utf8",
+    legalComments: "none",
+  });
   const b = pack("zhup", {
+    "assets/zh-app-finder.zip": skill + "/assets/zh-app-finder.zip",
     "SKILL.md": skill + "/SKILL.md",
     "scripts/zhup.cjs": skill + "/scripts/zhup.cjs",
     LICENSE: "LICENSE",

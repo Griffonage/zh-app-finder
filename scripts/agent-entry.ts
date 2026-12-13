@@ -1,46 +1,105 @@
+import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { runAgent } from "../src/agent";
-function hasExtension(ext: string) {
-  try {
-    if (
-      !existsSync(join(ext, "sync-apps.js")) ||
-      !existsSync(join(ext, "find-apps.js"))
-    )
-      return false;
-    const manifest = JSON.parse(
-      readFileSync(join(ext, "package.json"), "utf8"),
-    );
-    return manifest.preferences?.some(
-      (p: { name: string }) => p.name === "recognition",
-    );
-  } catch {
-    return false;
-  }
-}
+import {
+  extensionName,
+  hasExtension,
+  installExtension,
+  installSkill,
+  notifyRaycast,
+  raycastAvailable,
+} from "../src/install";
+import { load } from "../src/storage";
+declare const PLUGIN_SHA256: string;
 
 async function main() {
-  const ext = join(homedir(), ".config/raycast/extensions/zh-app-finder");
-  if (process.platform !== "darwin" || !hasExtension(ext)) {
-    console.error(
-      "需要在 Mac 上导入中文找应用 v1.1+。请按 SKILL.md 的安装指引下载并解压 zh-app-finder.zip，在 Raycast 运行 Import Extension，选择 zh-app-finder 文件夹，再运行 zhapp 验证。",
-    );
+  const home = homedir();
+  const root = join(home, ".config/raycast");
+  const ext = join(root, "extensions", extensionName);
+  const mode = process.argv[2];
+  const dir = join(
+    home,
+    "Library/Application Support/com.raycast.macos/extensions",
+    extensionName,
+  );
+  if (
+    process.platform !== "darwin" ||
+    Number(process.versions.node.split(".")[0]) < 22
+  ) {
+    console.error("Requires macOS and Node.js 22+.");
     process.exitCode = 2;
     return;
   }
-  const mode = process.argv[2];
+  if (mode === "setup") {
+    const bundle = readFileSync(join(__dirname, "../assets/zh-app-finder.zip"));
+    if (createHash("sha256").update(bundle).digest("hex") !== PLUGIN_SHA256)
+      throw Error("archive");
+    const skill = process.argv[3]
+      ? installSkill(home, join(__dirname, ".."), process.argv[3])
+      : "in-place";
+    if (!raycastAvailable(home)) {
+      console.error("Install or open Raycast for Mac first, then retry setup.");
+      process.exitCode = 2;
+      return;
+    }
+    const status = installExtension(root, bundle, PLUGIN_SHA256);
+    installExtension(root, bundle, PLUGIN_SHA256, "zhup-source");
+    const counts = await runAgent({ dir, mode: "sync" });
+    const rows = load(dir).rows;
+    if (
+      !rows.length ||
+      !counts ||
+      !("indexed" in counts) ||
+      counts.indexed !== rows.length
+    )
+      throw Error("index");
+    const chinese = rows.filter((r) =>
+      /[\p{Script=Han}]/u.test(r.info.zh),
+    ).length;
+    try {
+      await notifyRaycast(join(root, "zhup-source", extensionName));
+    } catch {
+      console.error(
+        "Extension files and index written. Raycast did not accept the refresh request. Open Raycast and retry setup.",
+      );
+      process.exitCode = 3;
+      return;
+    }
+    console.log(
+      JSON.stringify({
+        skill,
+        extension: status,
+        chineseSearch: rows.filter((r) =>
+          /\p{Script=Han}/u.test([r.info.zh, ...r.info.tags].join("")),
+        ).length,
+        refreshRequested: true,
+        ...counts,
+        chinese,
+      }),
+    );
+    return;
+  }
+  if (!hasExtension(ext)) {
+    console.error("Raycast extension missing or outdated. Ask for zhup setup.");
+    process.exitCode = 2;
+    return;
+  }
   const input = mode === "apply" ? readFileSync(0, "utf8") : undefined;
-  const dir = join(
-    homedir(),
-    "Library/Application Support/com.raycast.macos/extensions/zh-app-finder",
-  );
   const result = await runAgent({ dir, mode, input });
   console.log(JSON.stringify(result));
 }
-main().catch(() => {
-  console.error(
-    "No update confirmed. Check the command, privacy settings, lock or batch expiry.",
-  );
+main().catch((err) => {
+  const code = err instanceof Error ? err.message : "";
+  const reason =
+    code === "archive"
+      ? "Archive checksum mismatch."
+      : code === "conflict"
+        ? "Conflicting or active extension."
+        : code === "newer"
+          ? "Newer extension installed."
+          : "Check installation, lock, permissions or batch expiry.";
+  console.error("No update confirmed. " + reason);
   process.exitCode = 1;
 });

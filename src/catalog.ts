@@ -74,6 +74,24 @@ video VLC;IINA;mpv;QuickTime Player|视频播放器|播放本地视频和音频|
 music Music;Spotify;Vox|音乐播放器|听歌和管理播放列表|音乐 听歌
 plan Calendar;Fantastical;BusyCal|日历|查看日期和规划日程|日历 日程
 files Finder|访达|浏览和整理本地文件|文件 文件夹 文件管理
+files Disk Utility|磁盘工具|查看、分区和管理本地磁盘|磁盘 硬盘 格式化
+system Console|控制台|查看系统与应用日志|日志 崩溃报告
+system Font Book|字体册|安装和管理字体|字体 字库
+system Automator|自动操作|创建可重复使用的工作流程|自动化 工作流
+auto Shortcuts|快捷指令|编排操作并运行自动化任务|快捷指令 自动化
+files Time Machine|时间机器|备份与恢复文件|备份 恢复
+life Maps|地图|查找地点与规划路线|地图 导航 路线
+life Weather|天气|查看天气预报和气温|预报 天气
+life Clock|时钟|设置闹钟和倒计时|时钟 闹钟 计时器
+plan Reminders|提醒事项|记录待办并设置提醒|提醒 待办 清单
+mail Contacts|通讯录|管理联系人及联系方式|联系人 电话簿
+chat Messages|信息|收发短信和即时消息|消息 短信
+note TextEdit|文本编辑|编辑纯文本与富文本文件|文本 写字 记事本
+read Books|图书|阅读电子书和 PDF|阅读 电子书
+read Dictionary|词典|查询词义和翻译|词典 字典 查词
+image Photos|照片|整理和编辑照片与视频|相册 图片 照片
+av Voice Memos|语音备忘录|录制、修剪和收听语音|录音 语音
+av QuickTime Player X|音视频播放器|播放视频并录制屏幕|视频 播放器 录屏
 life Calculator|计算器|进行数学计算与单位换算|计算器 计算 数学
 system App Store|应用商店|浏览、安装和更新应用|商店 下载 应用更新
 system System Settings;System Preferences|系统设置|更改系统偏好和设备配置|设置 偏好
@@ -96,13 +114,44 @@ for (const row of data.trim().split("\n")) {
     });
   }
 }
+const systemKeywords: Record<string, string> = {
+  "developer-tools": "开发工具 编程",
+  business: "商务 办公",
+  education: "教育 学习",
+  entertainment: "娱乐",
+  finance: "金融 财务",
+  games: "游戏",
+  "graphics-design": "图形设计 设计",
+  "healthcare-fitness": "健康 健身",
+  lifestyle: "生活",
+  medical: "医疗",
+  music: "音乐 音频",
+  news: "新闻 资讯",
+  photography: "摄影 图片",
+  productivity: "效率 办公",
+  reference: "参考 资料",
+  "social-networking": "社交 通讯",
+  sports: "体育",
+  travel: "旅行",
+  utilities: "实用工具 工具",
+  video: "视频 影音",
+  weather: "天气",
+  books: "图书 阅读",
+  navigation: "导航 地图",
+};
 export function defaultInfo(app: App): Info {
+  const key = app.systemCategory?.replace(/^public\.app-category\./, "") || "";
+  const hints = Object.hasOwn(systemKeywords, key)
+    ? systemKeywords[key].split(" ")
+    : [];
   return (
     entries.get(stem(app.path).toLowerCase()) ??
     entries.get(app.name.toLowerCase()) ?? {
       zh: app.localizedName || app.name,
-      desc: "未分类 · 可在操作菜单中单独识别",
-      tags: [],
+      desc: hints.length
+        ? "系统类别 · " + hints[0]
+        : "未分类 · 可在操作菜单中单独识别",
+      tags: hints,
       cat: "other",
     }
   );

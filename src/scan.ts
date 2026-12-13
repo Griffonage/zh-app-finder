@@ -7,6 +7,7 @@ export type App = {
   localizedName?: string;
   path: string;
   bundleId?: string;
+  systemCategory?: string;
 };
 export const roots = [
   "/Applications",

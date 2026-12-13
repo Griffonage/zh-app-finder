@@ -33,7 +33,7 @@ The package command checks types, runs tests, builds the extension and creates b
 - `src/search.ts`、`src/find-apps.tsx` 和 `src/sync-apps.ts` 搜索排序、列表与刷新 · Search, list UI and refresh.
 - `src/privacy.ts` 两种识别方式共用的敏感词与禁用标记 · Shared sensitive-name filters and exclusions.
 - `src/agent.ts`、`scripts/agent-entry.ts` 和 `integrations/codex/zhup` 可选技能与本地助手程序 · Optional skill and local helper. Rebuild the bundled helper via `npm run package`. Test with synthetic data in a temporary HOME. Only the explicit AI phrases may expose app names.
-- 发布前先更新 SKILL.md 的插件下载链接，打包后更新两个 README 的版本链接和技能包 SHA256。请用独立编写的通用词条，禁止从本机扫描结果生成词库。Update the plugin links in SKILL.md before packaging, then update both README version links and the skill SHA256 before tagging. Write generic catalog entries independently of local app scans.
+- 发布前打包后更新两个 README 的版本链接和技能包 SHA256。请用独立编写的通用词条，禁止从本机扫描结果生成词库。After packaging, update both README version links and the skill SHA256 before tagging. Write generic catalog entries independently of local app scans.
 
 可在 macOS 快捷指令中用「打开 URL」调用同一个刷新入口。Raycast 可能要求确认。
 
@@ -42,6 +42,12 @@ In Shortcuts, use Open URLs with this link. Raycast may ask for confirmation.
 ```text
 raycast://extensions/griffonage/zh-app-finder/sync-apps
 ```
+
+## 一键安装 · Full setup
+
+`src/install.ts` 安装技能及内置插件，使用 Raycast 本地开发构建通知注册命令。`src/mac-apps.ts` 通过本机 Spotlight 与应用包元数据补充位置和中文资料。打包时将插件 ZIP 放入技能的 assets 目录，并将插件摘要编译进辅助程序。请同时提交技能源码目录内的许可证、内置插件和辅助程序。
+
+The setup helper stages the embedded ZIP, checks its SHA256, backs up replaced files, indexes locally and requests registration using Raycast CLI build events. These events depend on the local Raycast version. Verify both commands on a Mac. The command `node scripts/zhup.cjs setup codex` in an extracted skill performs a real install and scan. For isolated tests use `npm test` instead. Keep the skill's bundled ZIP, LICENSE and helper in sync with the release.
 
 ## 维护镜像 · Mirroring
 

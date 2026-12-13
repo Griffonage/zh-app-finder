@@ -6,7 +6,7 @@ import {
 } from "@raycast/api";
 import { makeEngine, Settings } from "./model";
 import { scan } from "./scan";
-import { synchronize } from "./storage";
+import { load, synchronize } from "./storage";
 
 export function configuration() {
   const settings = getPreferenceValues<Settings>();
@@ -44,7 +44,7 @@ export function refresh(
     dir: environment.supportPath,
     discover: async () => {
       const registered = await getApplications().catch(() => []);
-      return scan(registered);
+      return scan([...load(environment.supportPath).rows, ...registered]);
     },
   });
 }
