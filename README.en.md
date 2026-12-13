@@ -1,6 +1,6 @@
 # ZH App Finder · 中文找应用
 
-[简体中文](README.md) · [Download](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.1.0/release/zh-app-finder.zip) · [Gitee](https://gitee.com/jiangmanman/zh-app-finder) · [One-line skill setup](#zhup) · [Privacy](PRIVACY.md) · [MIT](LICENSE)
+[简体中文](README.md) · [Download](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.1.1/release/zh-app-finder.zip) · [Gitee](https://gitee.com/jiangmanman/zh-app-finder) · [One-line skill setup](#zhup) · [Privacy](PRIVACY.md) · [MIT](LICENSE)
 
 **Find a Mac app by what it does, even when its name escapes you.** Run `zhapp` in Raycast and try `抓包` (traffic capture), `zhuabao` or `zb`. Compare the descriptions and press Return to launch.
 
@@ -10,10 +10,10 @@
 
 ## Install in two steps
 
-1. Download and unzip **[zh-app-finder.zip](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.1.0/release/zh-app-finder.zip)** ([Gitee mirror](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.1.0/release/zh-app-finder.zip)).
+1. Download and unzip **[zh-app-finder.zip](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.1.1/release/zh-app-finder.zip)** ([Gitee mirror](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.1.1/release/zh-app-finder.zip)).
 2. In [Raycast for Mac](https://www.raycast.com/), run **Import Extension** and select the extracted **zh-app-finder** folder. Return to the main search, run **zhapp** and try `计算器` for Calculator.
 
-The prebuilt extension requires no terminal, Node.js or API key. Use the file above. The repository’s Download ZIP contains source code. Upgrading from 1.0? Disable the old build, import 1.1.0 and check for 手动识别服务 in settings. Automatic AI preferences are retired.
+The prebuilt extension requires no terminal, Node.js or API key. Use the file above. The repository’s Download ZIP contains source code. Upgrading from 1.0? Disable the old build, import 1.1.1 and check for 手动识别服务 in settings. Automatic AI preferences are retired.
 
 ## Why use it?
 
@@ -26,15 +26,17 @@ The prebuilt extension requires no terminal, Node.js or API key. Use the file ab
 
 ## Optional one-line setup for Codex or DeepSeek
 
-Open `zhapp` once first. The skill needs [Node.js 22+](https://nodejs.org/) and a local assistant with file and shell access on this Mac. DeepSeek users can connect their model to [Codex](https://api-docs.deepseek.com/quick_start/agent_integrations/codex/) or [Claude Code](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/). A web chat alone cannot install local skills.
+You can install the skill first. Your assistant will show how to import the Raycast extension. The skill needs [Node.js 22+](https://nodejs.org/) and a local assistant with file and shell access on this Mac. DeepSeek users can connect their model to [Codex](https://api-docs.deepseek.com/quick_start/agent_integrations/codex/) or [Claude Code](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/). A web chat alone cannot install local skills.
 
 **Paste this entire line into the assistant.** Installation needs no scan or separate key.
 
 ```text
-Install the zhup skill. Download https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.1.0/release/zhup.zip and verify SHA256 b5d18bb345bf6df4032aaa0e458f9de62dba2ddba79f93fccdd8ec5f299c7ed2 before extracting the zhup folder into the current host’s skills directory (~/.agents/skills/ for Codex or ~/.claude/skills/ for Claude Code). Back up any existing version, verify SKILL.md and scripts/zhup.cjs, and do not scan apps.
+Install the zhup skill. Download https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.1.1/release/zhup.zip and verify SHA256 87274f3f426ccaa993ddd38bc5f0b8e7e0284e7d787b93fb6c9ae0838714ffaf before extracting the zhup folder into the current host’s skills directory (~/.agents/skills/ for Codex or ~/.claude/skills/ for Claude Code). Back up any existing version, verify SKILL.md and scripts/zhup.cjs, and do not scan apps. On success, follow “After installation” in SKILL.md and show me the direct extension download link, the Raycast Import Extension steps and how to verify with zhapp.
 ```
 
-Start a new conversation. If needed, restart the client and use `$zhup` in Codex or `/zhup` in Claude Code. You can substitute the [Gitee skill URL](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.1.0/release/zhup.zip) and keep the same checksum.
+**After setup**, download and unzip `zh-app-finder.zip`, run **Import Extension** in Raycast and select the `zh-app-finder` folder. Verify by running **zhapp** and searching for `计算器`. If you already use v1.1 or later, skip straight to verification.
+
+Start a new conversation. If needed, restart the client and use `$zhup` in Codex or `/zhup` in Claude Code. You can substitute the [Gitee skill URL](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.1.1/release/zhup.zip) and keep the same checksum.
 
 | Say this to the assistant | Result |
 | --- | --- |

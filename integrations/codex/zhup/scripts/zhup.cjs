@@ -516,12 +516,26 @@ async function runAgent({ dir, mode, input, discover }) {
 }
 
 // scripts/agent-entry.ts
+function hasExtension(ext) {
+  try {
+    if (!(0, import_node_fs4.existsSync)((0, import_node_path5.join)(ext, "sync-apps.js")) || !(0, import_node_fs4.existsSync)((0, import_node_path5.join)(ext, "find-apps.js")))
+      return false;
+    const manifest = JSON.parse(
+      (0, import_node_fs4.readFileSync)((0, import_node_path5.join)(ext, "package.json"), "utf8")
+    );
+    return manifest.preferences?.some(
+      (p) => p.name === "recognition"
+    );
+  } catch {
+    return false;
+  }
+}
 async function main() {
   const ext = (0, import_node_path5.join)((0, import_node_os2.homedir)(), ".config/raycast/extensions/zh-app-finder");
-  if (process.platform !== "darwin" || !(0, import_node_fs4.existsSync)((0, import_node_path5.join)(ext, "sync-apps.js")) || !JSON.parse(
-    (0, import_node_fs4.readFileSync)((0, import_node_path5.join)(ext, "package.json"), "utf8")
-  ).preferences?.some((p) => p.name === "recognition")) {
-    console.error("Install ZH App Finder 1.1+ in Raycast first.");
+  if (process.platform !== "darwin" || !hasExtension(ext)) {
+    console.error(
+      "需要在 Mac 上导入中文找应用 v1.1+。请按 SKILL.md 的安装指引下载并解压 zh-app-finder.zip，在 Raycast 运行 Import Extension，选择 zh-app-finder 文件夹，再运行 zhapp 验证。"
+    );
     process.exitCode = 2;
     return;
   }
