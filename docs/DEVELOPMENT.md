@@ -47,13 +47,13 @@ raycast://extensions/griffonage/zh-app-finder/sync-apps
 
 `src/install.ts` 安装技能及内置插件，使用 Raycast 本地开发构建通知注册命令。`src/mac-apps.ts` 通过本机 Spotlight 与应用包元数据补充位置和中文资料。打包时将插件 ZIP 放入技能的 assets 目录，并将插件摘要编译进辅助程序。请同时提交技能源码目录内的许可证、内置插件和辅助程序。
 
-The setup helper stages the embedded ZIP, checks its SHA256, backs up replaced files, indexes locally and requests registration using Raycast CLI build events. These events depend on the local Raycast version. Verify both commands on a Mac. The command `node scripts/zhup.cjs setup codex` in an extracted skill performs a real install and scan. For isolated tests use `npm test` instead. Keep the skill's bundled ZIP, LICENSE and helper in sync with the release.
+The setup helper stages the embedded ZIP, checks its SHA256, backs up replaced files, indexes locally and requests registration using Raycast CLI build events. These events depend on the local Raycast version. Verify zhapp, zhset, zhmodel and zhup on a Mac. The command `/bin/zsh -f scripts/zhup.sh setup codex` in an extracted skill performs a real install and scan. For isolated tests use `npm test` instead. Keep the skill's bundled ZIP, LICENSE and helper in sync with the release.
 
 ## 服务与定时更新 · Providers and scheduling
 
-`src/configure.tsx` 根据服务显示输入框，`src/preferences.ts` 通过 Raycast LocalStorage 保存配置。`src/settings.ts` 控制间隔和后台识别范围。清单中的 1m 为检查频率，实际扫描默认间隔 10 分钟。`sync-apps` 和列表内的刷新共用 `src/runtime.ts`。测试请使用模拟密钥和虚构应用。
+`src/configure.ts` 调用 openExtensionPreferences，`package.json` 定义服务、自动更新、间隔和后台识别。两个开关默认打开。`src/preferences.ts` 读取原生偏好并用 Raycast LocalStorage 保存服务状态、密钥和后台启用时间。`src/model-settings.tsx` 仅为自定义 AI 和 Ollama 提供模型输入框。`src/settings.ts` 控制间隔和后台识别范围。清单中的 1m 为检查频率，实际扫描默认间隔 10 分钟。`sync-apps` 和列表内的刷新共用 `src/runtime.ts`。测试请使用模拟密钥和虚构应用。
 
-The scheduled command checks the clock every minute and only scans when due. Preferences default to Raycast AI and 10 minutes. Background AI requires separate, provider-specific approval. The skill's refresh bridge uses Raycast's confirmation dialog and validates a per-request receipt. Use synthetic data and dummy keys in tests.
+The scheduled command checks the clock every minute and only scans when due. Preferences default to Raycast AI and 10 minutes. Automatic updates and recognition of new unknown apps default to on. A provider change resets the discovery cutoff. The skill's refresh bridge uses Raycast's confirmation dialog and validates a per-request receipt. Use synthetic data and dummy keys in tests.
 
 ## 维护镜像 · Mirroring
 
@@ -69,3 +69,9 @@ git push gitee main "refs/tags/$version"
 ```
 
 请勿提交应用清单、本地日志、模型密钥或 Raycast 数据目录。Keep local app inventories, logs, keys and Raycast support files out of Git.
+
+## 依赖自检 · Bootstrap checks
+
+`integrations/codex/zhup/scripts/zhup.sh` 由 macOS 自带的 zsh 执行。完整安装按需下载依赖，普通刷新不触发下载。更新依赖版本时请重新核对 [Node.js SHA256](https://nodejs.org/dist/v24.24.0/SHASUMS256.txt) 和 [Raycast 发布包校验值](https://github.com/Homebrew/homebrew-cask/blob/HEAD/Casks/r/raycast.rb)，同时验证签名。请用隔离目录测试，避免替换正在使用的应用。
+
+Full setup uses macOS zsh to bootstrap missing prerequisites. Refresh never installs dependencies. Check both CPU architectures when updating pinned versions and test signatures in an isolated directory. Test a fresh setup, an upgrade and repeat runs. Confirm that Zhset opens native preferences and the two switches default to on. Keep simulated requests separate from real app metadata.

@@ -708,7 +708,9 @@ var extensionName = "zh-app-finder";
 function hasExtension(ext) {
   try {
     const pkg = JSON.parse((0, import_node_fs5.readFileSync)((0, import_node_path7.join)(ext, "package.json"), "utf8"));
-    return pkg.name === extensionName && (pkg.commands?.some((p) => p.name === "configure") && (0, import_node_fs5.lstatSync)((0, import_node_path7.join)(ext, "configure.js")).isFile() || pkg.preferences?.some(
+    return pkg.name === extensionName && (!pkg.commands?.some(
+      (p) => p.name === "model-settings"
+    ) || (0, import_node_fs5.lstatSync)((0, import_node_path7.join)(ext, "model-settings.js")).isFile()) && (pkg.commands?.some((p) => p.name === "configure") && (0, import_node_fs5.lstatSync)((0, import_node_path7.join)(ext, "configure.js")).isFile() || pkg.preferences?.some(
       (p) => p.name === "recognition"
     )) && ["sync-apps.js", "find-apps.js"].every(
       (f) => (0, import_node_fs5.lstatSync)((0, import_node_path7.join)(ext, f)).isFile()
@@ -752,7 +754,9 @@ function installExtension(root, archive, expected, subdir = "extensions") {
     });
     const stage = (0, import_node_path7.join)(work, extensionName);
     if (!hasExtension(stage)) throw Error("invalid extension");
-    const payload = (0, import_node_fs5.existsSync)((0, import_node_path7.join)(stage, "configure.js")) ? [...files, "configure.js"] : files;
+    const payload = (0, import_node_fs5.existsSync)((0, import_node_path7.join)(stage, "configure.js")) ? [...files, "configure.js"] : [...files];
+    if ((0, import_node_fs5.existsSync)((0, import_node_path7.join)(stage, "model-settings.js")))
+      payload.push("model-settings.js");
     const signatures = payload.map(
       (f) => checksum((0, import_node_fs5.readFileSync)((0, import_node_path7.join)(stage, f)))
     );
@@ -820,6 +824,7 @@ var skillFiles = [
   "SKILL.md",
   "LICENSE",
   "scripts/zhup.cjs",
+  "scripts/zhup.sh",
   "assets/zh-app-finder.zip"
 ];
 function installSkill(home, source, host) {
@@ -885,7 +890,7 @@ async function main() {
   }
   if (mode === "setup") {
     const bundle = (0, import_node_fs6.readFileSync)((0, import_node_path8.join)(__dirname, "../assets/zh-app-finder.zip"));
-    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "da1a5860d96eb6dd1db022c869e41d5f60b35cb4818a4d935b6f9af810f8c627")
+    if ((0, import_node_crypto6.createHash)("sha256").update(bundle).digest("hex") !== "00032680e5968ccdaa131f29909e3cc0ac618bd10a9db58983077e8fcf46855e")
       throw Error("archive");
     const skill = process.argv[3] ? installSkill(home, (0, import_node_path8.join)(__dirname, ".."), process.argv[3]) : "in-place";
     if (!raycastAvailable(home)) {
@@ -893,8 +898,8 @@ async function main() {
       process.exitCode = 2;
       return;
     }
-    const status = installExtension(root, bundle, "da1a5860d96eb6dd1db022c869e41d5f60b35cb4818a4d935b6f9af810f8c627");
-    installExtension(root, bundle, "da1a5860d96eb6dd1db022c869e41d5f60b35cb4818a4d935b6f9af810f8c627", "zhup-source");
+    const status = installExtension(root, bundle, "00032680e5968ccdaa131f29909e3cc0ac618bd10a9db58983077e8fcf46855e");
+    installExtension(root, bundle, "00032680e5968ccdaa131f29909e3cc0ac618bd10a9db58983077e8fcf46855e", "zhup-source");
     const counts = await runAgent({ dir, mode: "sync" });
     const rows = load(dir).rows;
     if (!rows.length || !counts || !("indexed" in counts) || counts.indexed !== rows.length)

@@ -50,6 +50,7 @@ try {
       "find-apps.js",
       "sync-apps.js",
       "configure.js",
+      "model-settings.js",
       "plugin.json",
       "package.json",
       "assets/icon.png",
@@ -78,6 +79,7 @@ try {
   const b = pack("zhup", {
     "assets/zh-app-finder.zip": skill + "/assets/zh-app-finder.zip",
     "SKILL.md": skill + "/SKILL.md",
+    "scripts/zhup.sh": skill + "/scripts/zhup.sh",
     "scripts/zhup.cjs": skill + "/scripts/zhup.cjs",
     LICENSE: "LICENSE",
   });

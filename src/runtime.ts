@@ -29,7 +29,7 @@ export function configuration(settings: Options = defaults) {
     return {
       engine: undefined,
       label,
-      warning: "服务配置无效，请运行 zhset 检查设置",
+      warning: "请运行 zhmodel 填写或检查模型参数",
     };
   }
 }

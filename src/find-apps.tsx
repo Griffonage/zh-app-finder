@@ -6,6 +6,7 @@ import {
   Color,
   Detail,
   environment,
+  openExtensionPreferences,
   Icon,
   List,
   showToast,
@@ -15,7 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { configuration, refresh, updateIndex } from "./runtime";
 import { preferences } from "./preferences";
 import { defaults } from "./settings";
-import Configure from "./configure";
+import ModelSettings from "./model-settings";
 import { indexRow, search, Row, recent } from "./search";
 import { canShare, isPrivate, publicName, setPrivate } from "./privacy";
 import { clearIndex, load, isUpdating } from "./storage";
@@ -313,11 +314,19 @@ export default function FindApps() {
           onAction={() => recognize()}
         />
       )}
-      <Action.Push
+      <Action
         title="识别与更新设置"
         icon={Icon.Gear}
-        target={<Configure onSaved={reload} />}
+        onAction={openExtensionPreferences}
       />
+      {(settings?.recognition === "custom" ||
+        settings?.recognition === "ollama") && (
+        <Action.Push
+          title="模型参数"
+          icon={Icon.Gear}
+          target={<ModelSettings onSaved={reload} />}
+        />
+      )}
       <Action
         title="清除本地索引"
         icon={Icon.Trash}
@@ -370,7 +379,21 @@ export default function FindApps() {
         <Filters groups={groups} value={filter} onChange={setFilter} />
       }
     >
-      {!results.length ? (
+      {query.trim().toLowerCase() === "zhset" ? (
+        <List.Item
+          title="识别与更新设置"
+          subtitle="切换服务、自动更新和后台识别"
+          icon={Icon.Gear}
+          actions={
+            <ActionPanel>
+              <Action
+                title="打开插件设置"
+                onAction={openExtensionPreferences}
+              />
+            </ActionPanel>
+          }
+        />
+      ) : !results.length ? (
         <List.EmptyView
           icon={busy ? Icon.Clock : Icon.MagnifyingGlass}
           title={

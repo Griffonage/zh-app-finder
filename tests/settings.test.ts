@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
   readOptions,
+  nativeOptions,
   formOptions,
   defaults,
   due,
@@ -160,4 +161,37 @@ test("助手回执由本次请求匹配，只报告服务、状态与数量", ()
     receipt(JSON.stringify({ ...data, provider: "secret" }), "this"),
     undefined,
   );
+});
+
+test("原生设置默认开启双开关，切换和重启更新后不发送存量应用", () => {
+  const initial = nativeOptions({}, defaults, 100);
+  assert.deepEqual(initial, { ...defaults, autoSince: 100 });
+  assert.equal(
+    nativeOptions({ updateMinutes: "24" }, initial, 150).autoSince,
+    100,
+  );
+  assert.equal(nativeOptions({ updateMinutes: "24" }, initial).minutes, 24);
+  for (const updateMinutes of ["", "0", "1441", "1.5", "abc"])
+    assert.equal(nativeOptions({ updateMinutes }, initial).minutes, 10);
+  for (const native of [
+    { automaticUpdates: false },
+    { recognizeNew: false },
+    { indexProvider: "offline" as const },
+  ]) {
+    const off = nativeOptions(native, initial, 200);
+    assert.equal(off.autoSince, undefined);
+    assert.equal(nativeOptions({}, off, 250).autoSince, 250);
+  }
+  const custom = {
+    ...initial,
+    recognition: "custom" as const,
+    apiKey: "mock",
+    model: "demo",
+    endpoint: "https://example.org",
+  };
+  assert.deepEqual(nativeOptions({ indexProvider: "custom" }, custom), custom);
+  assert.deepEqual(nativeOptions({}, custom, 300), {
+    ...defaults,
+    autoSince: 300,
+  });
 });

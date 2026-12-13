@@ -26,7 +26,9 @@ const scan = {
   visible: (p) => p.endsWith(".app"),
   scan: async () => apps,
 };
+let prefs = {};
 const provider = {
+  getPreferenceValues: () => prefs,
   environment: { supportPath: fake, canAccess: () => true, launchType: "user" },
   AI: {
     ask: async (prompt) => {
@@ -88,23 +90,21 @@ const run = () => m.exports.default({});
     await run();
     assert.equal(asks, 1);
     assert.match(messages.at(-1), /无需识别/);
-    stored["zhapp-settings-v2"] = JSON.stringify({
-      recognition: "offline",
-      minutes: 10,
-      automatic: true,
-    });
+    prefs = { indexProvider: "offline" };
     apps.push({ name: "Before", path: "/Applications/Before.app" });
     await run();
     assert.equal(asks, 1);
-    const baseline = Date.now();
-    await new Promise((r) => setTimeout(r, 8));
-    stored["zhapp-settings-v2"] = JSON.stringify({
-      recognition: "raycast",
-      minutes: 10,
-      automatic: true,
-      autoSince: baseline,
-    });
     provider.environment.launchType = "back";
+    prefs = { indexProvider: "raycast", automaticUpdates: false };
+    stored["zhapp-last-scan-v2"] = 0;
+    const paused = scans;
+    await run();
+    assert.equal(scans, paused);
+    prefs = { indexProvider: "raycast", updateMinutes: "10" };
+    stored["zhapp-last-scan-v2"] = Date.now();
+    await run();
+    assert.ok(JSON.parse(stored["zhapp-settings-v2"]).autoSince);
+    await new Promise((r) => setTimeout(r, 8));
     const calls = scans;
     await run();
     assert.equal(scans, calls);
@@ -119,7 +119,7 @@ const run = () => m.exports.default({});
     assert.equal(snap.find((x) => x.name === "Before").source, "");
     assert.equal(snap.find((x) => x.name === "After").source, "Raycast AI");
     console.log(
-      "Command simulation OK: preview, cancel, approved AI, cache, offline, elapsed interval, opt-in cutoff",
+      "Command simulation OK: preview, cancel, approved AI, cache, offline, elapsed interval, native preferences, cutoff",
     );
   } finally {
     fs.rmSync(fake, { recursive: true, force: true });

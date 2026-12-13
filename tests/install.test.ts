@@ -40,6 +40,10 @@ test("技能安装区分宿主，重复运行不覆盖，升级把旧技能移�
     const base = join(home, root);
     assert.equal(installSkill(home, source, host), "installed");
     assert.equal(installSkill(home, source, host), "current");
+    assert.deepEqual(
+      readFileSync(join(base, "skills/zhup/scripts/zhup.sh")),
+      readFileSync(join(source, "scripts/zhup.sh")),
+    );
     writeFileSync(join(base, "skills/zhup/SKILL.md"), "private customization");
     assert.equal(installSkill(home, source, host), "upgraded");
     const backups = join(base, "skill-backups");
@@ -118,5 +122,33 @@ test(
     assert.equal(rows[0].path, moved);
     assert.equal(rows[0].info.zh, "自定义色板");
     assert.equal(rows[0].discoveredAt, undefined);
+  },
+);
+
+test(
+  "Mac 安装入口复用已有 Node，并将标准输入和参数原样传给技能",
+  { skip: process.platform !== "darwin" },
+  async (t) => {
+    const { execFileSync } = await import("node:child_process");
+    const home = temp(t);
+    const wrapper = join(home, "zhup.sh");
+    writeFileSync(
+      wrapper,
+      readFileSync("integrations/codex/zhup/scripts/zhup.sh"),
+    );
+    writeFileSync(
+      join(home, "zhup.cjs"),
+      "process.stdout.write(process.argv[2] + require('fs').readFileSync(0,'utf8'))",
+    );
+    const options = {
+      env: { HOME: home, PATH: process.env.PATH },
+      input: '{"items":[]}',
+      encoding: "utf8" as const,
+    };
+    assert.equal(
+      execFileSync("/bin/zsh", ["-f", wrapper, "apply"], options),
+      'apply{"items":[]}',
+    );
+    assert.deepEqual(readdirSync(home).sort(), ["zhup.cjs", "zhup.sh"]);
   },
 );

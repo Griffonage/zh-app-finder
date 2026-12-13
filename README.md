@@ -1,26 +1,30 @@
-# 中文找应用 · ZH App Finder
+# 中文找应用 · Mac 版
 
-[English](README.en.md) · [下载插件](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.3.0/release/zh-app-finder.zip) · [Gitee 镜像](https://gitee.com/jiangmanman/zh-app-finder) · [一行安装全部](#zhup) · [隐私说明](PRIVACY.md) · [MIT](LICENSE)
+[English](README.en.md) · [Gitee 镜像](https://gitee.com/jiangmanman/zh-app-finder) · [隐私说明](PRIVACY.md) · [MIT](LICENSE)
 
-**忘了软件名，记得要做什么就够了。** 打开 Raycast，输入 `zhapp`，搜 `抓包`、`zhuabao` 或 `zb`。看一眼功能描述，按回车打开需要的应用。
-
-![用中文搜索抓包，比较 Reqable、Charles 和 Proxyman 的用途](docs/search.png)
-
-*界面示例。结果只显示本机已安装且能被发现的应用。*
+**忘了英文软件名？搜「抓包」「解压」「录屏」就能找到 Mac 上对应的应用。** 这款 Raycast 插件支持中文模糊搜索、拼音和首字母。看一句功能说明，按回车启动。索引和搜索都在本机完成。
 
 <a id="zhup"></a>
 
-## 推荐 · 复制一行，装好技能和插件并建立索引
+## 复制一行给 AI 助手
 
-Mac 上需要 [Raycast](https://www.raycast.com/)、[Node.js 22+](https://nodejs.org/) 和能在本机运行命令的 Codex 或 Claude Code。DeepSeek 可以接入 [Codex](https://api-docs.deepseek.com/quick_start/agent_integrations/codex/) 或 [Claude Code](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/)。单独使用网页聊天无法操作本机。
-
-**把下面整行发给助手。** 一个压缩包已包含插件和技能。助手校验下载包，备份旧版，安装技能和 Raycast 插件，再离线建立中文索引。无需配置 API Key。
+适用于 **Mac（macOS 13 及以上）**。把下面一行发给能在本机运行命令的 Codex、Claude Code 或接入它们的 DeepSeek。技能会自动检查并补齐 **Raycast 和 Node.js**，备份旧版，安装插件并离线建索引。无需手动下载或填写密钥。纯网页聊天无法安装本机软件。
 
 ```text
-请下载 https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.3.0/release/zhup.zip ，校验 SHA256 为 985bde761b57c8690d90854c68b742e11d00c24c5cfda8467314e8aa293dd5a9，匹配后解压，读取包内 zhup/SKILL.md 并执行「一键安装」，为当前助手安装技能和 Raycast 插件，离线建立本机应用中文索引。只汇报数量，不发送应用名，最后告诉我新增或移动软件后怎么更新。
+请在这台 Mac 下载 https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.4.0/release/zhup.zip 并核对 SHA256 为 a61520b5249a6e6fa0578738d1e5b7ad56581bf9d9aa49d09aee58a4127ccd77，匹配后解压，按包内 zhup/SKILL.md 一键补齐 Raycast 和 Node.js、安装技能与插件、离线建索引。安装时只报数量，不发送应用名。最后说明怎么搜索、更新和关闭后台识别。
 ```
 
-**首次安装**如弹出 Raycast 授权，请选 **Run Command** 启用后台刷新。这一步只激活定时任务。**装好后**，在 Raycast 搜 `zhapp`，输入「计算器」，按回车启动。首次扫描使用通用词库、软件自带的中文名称和系统类别。助手只收到状态及计数。部分软件只能按原名搜索，可自愿用 AI 补全。
+首次打开若有系统提示，请完成 Raycast 引导，看到 **Run Command** 时确认启动后台刷新。**默认每 10 分钟检查一次**，新增且未分类的应用名可自动交给 Raycast AI。要逐次确认，请在 `zhset` 关闭「后台识别」。没有 AI 权限也能用本地搜索。
+
+## 三步打开应用
+
+1. **双击 Command（⌘⌘）** 唤起 Raycast。未设置双击时按 [默认快捷键 ⌥ 空格](https://manual.raycast.com/settings)，也可在 Settings → General → Raycast Hotkey 录入 ⌘⌘。
+2. **搜索 `zhapp`**，选择「Zhapp 中文找应用」按回车。
+3. **输入中文名或用途**，如「计算器」或「抓包」，选中结果按回车启动。
+
+![用中文搜索抓包，比较 Reqable、Charles 和 Proxyman 的用途](docs/search.png)
+
+*界面示例。只显示本机已安装且能被发现的应用。首次建库使用通用词库、应用自带的中文名和系统分类，部分应用需要 AI 补全后才能按中文名找到。*
 
 ## 新装、移动或卸载软件后
 
@@ -38,19 +42,26 @@ Mac 上需要 [Raycast](https://www.raycast.com/)、[Node.js 22+](https://nodejs
 
 ## 识别与更新设置 · zhset
 
-在 Raycast 搜 `zhset`，选择 **识别与更新设置**，或在插件内按 ⌘ K 打开同名设置。按 ⌘ ↵ 保存。升级自旧版时请在此重新选择服务，自定义密钥不会从旧设置自动导入。
+在 Raycast 搜 `zhset`，选 **Zhset** 按回车，或直接打开 **Raycast Settings → Extensions → 中文找应用**。在 `zhapp` 内输入 `zhset` 回车或按 ⌘ K →「识别与更新设置」也能到达同一页。更改自动保存，下次运行命令时生效。
 
-- **默认 Raycast AI**，需有账户权限。选「本地词库」可关闭插件内模型。只有「自定义」显示接口地址与 API Key。Ollama 只需本机模型名。
-- **自动更新默认开启，每 10 分钟一次**，可改为 1 至 1440 分钟或关闭。若出现 **Activate Background Refresh**，请回车激活。Raycast 每分钟唤醒命令检查时间，未到期不扫描。系统休眠或节能调度可能延迟执行。[Raycast 后台刷新说明](https://developers.raycast.com/information/lifecycle/background-refresh)
-- **后台识别需单独授权**。只处理启用后新发现、仍未分类且允许识别的应用。每批最多 8 款。切换服务后需重新授权，避免把存量软件名单发给新服务。
-- **DeepSeek 示例**，接口填 `https://api.deepseek.com/chat/completions`，模型填 `deepseek-flash`。密钥只填在密码框，不要贴进聊天、仓库或 URL。[官方接入说明](https://api-docs.deepseek.com/)
+| 选项 | 默认值 | 怎么改 |
+| --- | --- | --- |
+| 识别服务 | Raycast AI | 下拉切换本地词库、本机 Ollama、自定义 AI。选本地词库可停用插件的 AI 请求 |
+| 自动更新 | 开启 | 关闭可暂停定时检查，保留手动更新 |
+| 更新间隔 | 10 分钟 | 输入 1–1440 的整数，空白或无效时按 10 分钟处理 |
+| 后台识别 | 开启 | 每批最多 8 个应用名，只处理启用后新发现且未分类、未禁用的应用。关闭后仍可手动预览识别 |
+
+**自定义模型**仅在切换服务后配置。运行 `zhmodel`，或在插件内用 ⌘ K →「模型参数」。Ollama 只需模型名，自定义 AI 可填接口、模型和密钥，按 ⌘ ↵ 保存。Raycast AI 和本地词库没有这些输入框。切换服务后插件会在读取新设置时清除旧服务密钥。从旧版升级请核对服务和开关。
+
+- [DeepSeek 示例](https://api-docs.deepseek.com/)可填 `https://api.deepseek.com/chat/completions` 和 `deepseek-flash`。密钥只填在密码框。
+- 若多个结果同名，请在插件设置页 Commands 中给 Zhset 和 Zhapp 分别填写 Alias `zhset` 和 `zhapp`。遇到 **Activate Background Refresh** 时按回车启用。Raycast 每分钟检查一次是否到期，休眠或节能调度可能延迟。[后台刷新说明](https://developers.raycast.com/information/lifecycle/background-refresh)
 
 普通 `zhup` 只向助手报告服务、状态和数量。明确说「AI 更新索引」或「AI 补全未分类」则由当前助手直接处理，每次最多接收 8 个应用名、序号、随机批次和通用分类表。助手服务可能保留工具输出。重新打开 `zhapp` 查看结果。
 
 <details>
 <summary>下载、安装或刷新遇到问题</summary>
 
-- GitHub 不通时，将指令中的网址换成 [Gitee 技能包](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.3.0/release/zhup.zip) 的链接，保留校验值。校验失败请停止。
+- GitHub 不通时，将指令中的网址换成 [Gitee 技能包](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.4.0/release/zhup.zip) 的链接，保留校验值。校验失败请停止。
 - 助手没找到技能时，新开对话或重启客户端，在 Codex 输入 `$zhup`，在 Claude Code 输入 `/zhup`。
 - 若 Raycast 没显示命令，打开 Raycast 后让助手「重新安装中文找应用并离线建索引」。仍未出现时，运行 **Import Extension**，按 ⇧⌘G 输入 `~/.config/raycast/zhup-source/zh-app-finder` 选择该文件夹，或使用下面的手动安装方式。
 - 仅想安装技能、不扫描时，请明确要求助手只将解压后的 `zhup` 目录放进当前客户端的技能目录，不运行 setup。
@@ -59,7 +70,7 @@ Mac 上需要 [Raycast](https://www.raycast.com/)、[Node.js 22+](https://nodejs
 
 ## 只用 Raycast · 手动安装插件
 
-1. 下载 **[zh-app-finder.zip](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.3.0/release/zh-app-finder.zip)**（[Gitee 备用](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.3.0/release/zh-app-finder.zip)）并解压。
+1. 下载 **[zh-app-finder.zip](https://raw.githubusercontent.com/Griffonage/zh-app-finder/v1.4.0/release/zh-app-finder.zip)**（[Gitee 备用](https://gitee.com/jiangmanman/zh-app-finder/raw/v1.4.0/release/zh-app-finder.zip)）并解压。
 2. 在 Mac 的 [Raycast](https://www.raycast.com/) 里搜 **Import Extension**，选择解压后的 **zh-app-finder** 文件夹。返回主搜索，运行 **zhapp**，试试搜「计算器」。
 
 插件已编译，无需终端、Node.js 或 API Key。请用上面的发行包。仓库的 Download ZIP 只提供源码。手动导入后运行一次 `zhup`，在 Raycast 中激活背景刷新。

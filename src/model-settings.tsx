@@ -8,14 +8,14 @@ import {
   popToRoot,
   closeMainWindow,
   useNavigation,
-  LocalStorage,
+  openExtensionPreferences,
 } from "@raycast/api";
 import { useEffect, useState } from "react";
-import { Options, Provider, defaults, formOptions, names } from "./settings";
-import { preferences, savePreferences, lastScan } from "./preferences";
+import { Options, defaults, formOptions, names } from "./settings";
+import { preferences, savePreferences } from "./preferences";
 import { makeEngine } from "./model";
 
-export default function Configure({
+export default function ModelSettings({
   onSaved,
 }: { onSaved?: () => Promise<void> } = {}) {
   const [initial, setInitial] = useState<Options>();
@@ -44,21 +44,28 @@ function Editor({
   onSaved?: () => Promise<void>;
 }) {
   const { pop } = useNavigation();
-  const [provider, select] = useState(initial.recognition);
-  const [automatic, setAutomatic] = useState(initial.automatic);
-  const [autoAI, setAutoAI] = useState(!!initial.autoSince);
-  const [minutes, setMinutes] = useState(String(initial.minutes));
+  const { recognition: provider, automatic } = initial;
   const [endpoint, setEndpoint] = useState(initial.endpoint || "");
   const [model, setModel] = useState(initial.model || "");
   const [apiKey, setKey] = useState("");
   const [clearKey, setClear] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [previous, setPrevious] = useState<number>();
-  useEffect(() => {
-    void LocalStorage.getItem<number>(lastScan)
-      .then(setPrevious)
-      .catch(() => {});
-  }, []);
+  if (provider !== "custom" && provider !== "ollama")
+    return (
+      <Form
+        navigationTitle="模型参数"
+        actions={
+          <ActionPanel>
+            <Action title="打开插件设置" onAction={openExtensionPreferences} />
+          </ActionPanel>
+        }
+      >
+        <Form.Description
+          title={names[provider]}
+          text="当前服务无需填写模型参数。按回车打开插件设置，选择自定义 AI 或本机 Ollama 后再运行 zhmodel。"
+        />
+      </Form>
+    );
   async function save() {
     if (saving) return;
     let next: Options;
@@ -66,11 +73,11 @@ function Editor({
       next = formOptions(initial, {
         recognition: provider,
         automatic,
-        minutes,
+        minutes: String(initial.minutes),
         endpoint,
         model,
         apiKey,
-        autoAI,
+        autoAI: !!initial.autoSince,
         clearKey,
       });
     } catch (e) {
@@ -124,7 +131,7 @@ function Editor({
   }
   return (
     <Form
-      navigationTitle="识别与更新设置"
+      navigationTitle="模型参数"
       isLoading={saving}
       enableDrafts={false}
       actions={
@@ -133,37 +140,10 @@ function Editor({
         </ActionPanel>
       }
     >
-      <Form.Dropdown
-        id="recognition"
+      <Form.Description
         title="识别服务"
-        value={provider}
-        onChange={(v) => {
-          if (v === provider) return;
-          select(v as Provider);
-          setAutoAI(false);
-          setModel(v === initial.recognition ? initial.model || "" : "");
-          setKey("");
-          setClear(false);
-          setEndpoint(v === initial.recognition ? initial.endpoint || "" : "");
-        }}
-      >
-        <Form.Dropdown.Item value="raycast" title="Raycast AI（默认）" />
-        <Form.Dropdown.Item value="offline" title="本地词库" />
-        <Form.Dropdown.Item value="ollama" title="本机 Ollama" />
-        <Form.Dropdown.Item value="custom" title="自定义 · Chat Completions" />
-      </Form.Dropdown>
-      {provider === "raycast" && (
-        <Form.Description
-          title="Raycast AI"
-          text="使用 Raycast 账户的 AI 权限，无需填写地址、模型或密钥。"
-        />
-      )}
-      {provider === "offline" && (
-        <Form.Description
-          title="本地词库"
-          text="扫描和更新均在本机完成，不调用模型。"
-        />
-      )}
+        text={names[provider] + " · 运行 zhset 切换服务和更新频率"}
+      />
       {provider === "custom" && (
         <Form.TextField
           id="endpoint"
@@ -172,7 +152,6 @@ function Editor({
           value={endpoint}
           onChange={(v) => {
             setEndpoint(v);
-            setAutoAI(false);
             setKey("");
           }}
         />
@@ -210,48 +189,6 @@ function Editor({
           placeholder={provider === "custom" ? "deepseek-flash" : "qwen2.5:7b"}
         />
       )}
-      {initial.apiKey && provider !== "custom" && (
-        <Form.Description text="切换服务并保存后会移除本插件保存的自定义密钥。" />
-      )}
-      <Form.Separator />
-      <Form.Checkbox
-        id="automatic"
-        title="自动更新"
-        label="定时检查新装、移动和卸载的软件"
-        value={automatic}
-        onChange={setAutomatic}
-      />
-      {automatic && (
-        <Form.TextField
-          id="minutes"
-          title="间隔（分钟）"
-          value={minutes}
-          onChange={setMinutes}
-          placeholder="10"
-        />
-      )}
-      {automatic && provider !== "offline" && (
-        <Form.Checkbox
-          id="autoAI"
-          title="后台识别"
-          label="仅自动识别启用后新增且未分类的应用"
-          value={autoAI}
-          onChange={setAutoAI}
-        />
-      )}
-      {previous && (
-        <Form.Description
-          title="上次更新"
-          text={new Date(previous).toLocaleString("zh-CN")}
-        />
-      )}
-      <Form.Description
-        text={
-          automatic
-            ? "支持 1 至 1440 分钟。请在 Raycast 中启用「更新应用索引」的 Background Refresh。手动 zhup 会先预览待识别的名称。"
-            : "暂停后台检查。仍可用 zhup 手动更新。"
-        }
-      />
     </Form>
   );
 }

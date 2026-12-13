@@ -19,6 +19,10 @@ export function hasExtension(ext: string) {
     const pkg = JSON.parse(readFileSync(join(ext, "package.json"), "utf8"));
     return (
       pkg.name === extensionName &&
+      (!pkg.commands?.some(
+        (p: { name: string }) => p.name === "model-settings",
+      ) ||
+        lstatSync(join(ext, "model-settings.js")).isFile()) &&
       ((pkg.commands?.some((p: { name: string }) => p.name === "configure") &&
         lstatSync(join(ext, "configure.js")).isFile()) ||
         pkg.preferences?.some(
@@ -77,7 +81,9 @@ export function installExtension(
     if (!hasExtension(stage)) throw Error("invalid extension");
     const payload = existsSync(join(stage, "configure.js"))
       ? [...files, "configure.js"]
-      : files;
+      : [...files];
+    if (existsSync(join(stage, "model-settings.js")))
+      payload.push("model-settings.js");
     const signatures = payload.map((f) =>
       checksum(readFileSync(join(stage, f))),
     );
@@ -167,6 +173,7 @@ const skillFiles = [
   "SKILL.md",
   "LICENSE",
   "scripts/zhup.cjs",
+  "scripts/zhup.sh",
   "assets/zh-app-finder.zip",
 ];
 export function installSkill(home: string, source: string, host: string) {

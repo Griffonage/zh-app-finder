@@ -143,3 +143,39 @@ export function candidates(
     .slice(0, 8);
   return new Map(selected.map((r) => [r.path, publicName(r)!]));
 }
+
+export type NativeSettings = {
+  indexProvider?: Provider;
+  automaticUpdates?: boolean;
+  updateMinutes?: string;
+  recognizeNew?: boolean;
+};
+
+// Native preferences are authoritative. Retain credentials only for the
+// same service and never send an existing backlog to a newly selected one.
+export function nativeOptions(
+  native: NativeSettings,
+  old: Options,
+  now = Date.now(),
+): Options {
+  const recognition = native.indexProvider ?? defaults.recognition;
+  if (!Object.hasOwn(names, recognition))
+    throw Error("请在 zhset 选择识别服务");
+  const same = recognition === old.recognition;
+  const raw = native.updateMinutes?.trim() ?? "";
+  const minutes =
+    /^\d+$/.test(raw) && Number(raw) >= 1 && Number(raw) <= 1440
+      ? Number(raw)
+      : defaults.minutes;
+  const automatic = native.automaticUpdates ?? defaults.automatic;
+  const out: Options = { recognition, automatic, minutes };
+  if (same && recognition === "custom") {
+    out.endpoint = old.endpoint;
+    out.apiKey = old.apiKey;
+  }
+  if (same && (recognition === "custom" || recognition === "ollama"))
+    out.model = old.model;
+  if (automatic && recognition !== "offline" && (native.recognizeNew ?? true))
+    out.autoSince = (same && old.autoSince) || now;
+  return out;
+}
