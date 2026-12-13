@@ -33,7 +33,7 @@ The package command checks types, runs tests, builds the extension and creates b
 - `src/search.ts`、`src/find-apps.tsx` 和 `src/sync-apps.ts` 搜索排序、列表与刷新 · Search, list UI and refresh.
 - `src/privacy.ts` 两种识别方式共用的敏感词与禁用标记 · Shared sensitive-name filters and exclusions.
 - `src/agent.ts`、`scripts/agent-entry.ts` 和 `integrations/codex/zhup` 可选技能与本地助手程序 · Optional skill and local helper. Rebuild the bundled helper via `npm run package`. Test with synthetic data in a temporary HOME. The refresh bridge reports provider, status and counts. Only explicit assistant AI phrases may expose names to the host assistant. Raycast handles its own model approvals.
-- 发布前打包后更新两份 README 的版本链接以及 INSTALL.md 中的版本链接和技能包 SHA256。请用独立编写的通用词条，禁止从本机扫描结果生成词库。After packaging, update the version links in both READMEs and INSTALL.md, then update the skill SHA256 in INSTALL.md before tagging. Write generic catalog entries independently of local app scans.
+- 发布前打包后更新三份 README 的版本链接以及 INSTALL.md 和 INSTALL.gitee.md 中的版本链接和技能包 SHA256。请用独立编写的通用词条，禁止从本机扫描结果生成词库。After packaging, update the version links in all three READMEs and both installation guides, then update the skill SHA256 in both guides before tagging. Write generic catalog entries independently of local app scans.
 
 可在 macOS 快捷指令中用「打开 URL」调用同一个刷新入口。Raycast 可能要求确认。
 
@@ -59,13 +59,16 @@ The scheduled command checks the clock every minute and only scans when due. Pre
 
 发布新版本前，按需更新 package.json 和锁文件中的版本号，重新运行打包命令，检查差异并提交源码、文档、ZIP 与校验值。两个远端均以 main 为主分支。以下推送命令供已配置 origin 和 gitee 且有写权限的维护者使用。
 
-Update the package and lockfile versions when releasing. Rebuild, review and commit source, documentation, ZIP and checksum together. Maintainers with write access to both remotes can publish the same commit with the following commands.
+Update the package and lockfile versions when releasing. Rebuild, review and commit source, documentation, ZIP and checksum together. Both remotes share release tags. The Gitee main branch gets a separate homepage commit.
+
+在 GitHub 主线编辑 [GitHub 首页](README.md) 和 [Gitee 首页](README.gitee.md)。英文版共用。Gitee 首页引用 main 上的 INSTALL.gitee.md，下载包仍固定到发布标签。日常同步先运行 `git push origin main`，再运行 `sh scripts/publish-gitee.sh`。脚本只替换 Gitee 分支上的 README.md，保留历史，不修改工作区。若 Gitee 有独立修改，先核对并合入主线。
 
 ```sh
 version="v$(node -p "require('./package.json').version")"
 git tag -a "$version" -m "$version"
 git push origin main "refs/tags/$version"
-git push gitee main "refs/tags/$version"
+git push gitee "refs/tags/$version"
+sh scripts/publish-gitee.sh
 ```
 
 请勿提交应用清单、本地日志、模型密钥或 Raycast 数据目录。Keep local app inventories, logs, keys and Raycast support files out of Git.
